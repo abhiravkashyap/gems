@@ -1,0 +1,2320 @@
+(() => {
+  'use strict';
+
+  // Ensure Three.js loaded cleanly
+  if (typeof THREE === 'undefined') {
+    document.body.innerHTML =
+      '<div style="color:#fff;font-family:sans-serif;padding:40px;text-align:center;background:#101826;height:100vh;">' +
+      '<h2>Three.js could not be loaded</h2><p>Make sure <code>three.min.js</code> is in the same folder as <code>index.html</code>.</p></div>';
+    return;
+  }
+
+  // =========================================================================
+  // 1. CONFIG & ECONOMY DEFINITIONS
+  // =========================================================================
+  const SAVE_KEY = 'tycoon_of_ores_save_v1';
+  const REBIRTH_BASE_GOAL = 25000;
+  const MAX_ACTIVE_ORES = 90;
+
+  const DRILLS = [
+    {
+      id: 'copper',
+      name: 'Copper Drill',
+      oreName: 'Copper',
+      color: 0xd97736,
+      hex: '#d97736',
+      emissive: 0x4a2008,
+      baseUnlock: 0,
+      baseUpgrade: 30,
+      baseValue: 6,
+      baseInterval: 2.7,
+      side: -1,
+      z: -8.6
+    },
+    {
+      id: 'iron',
+      name: 'Iron Drill',
+      oreName: 'Iron',
+      color: 0x9fb1c4,
+      hex: '#9fb1c4',
+      emissive: 0x1e2a38,
+      baseUnlock: 55,
+      baseUpgrade: 75,
+      baseValue: 16,
+      baseInterval: 2.55,
+      side: 1,
+      z: -8.6
+    },
+    {
+      id: 'gold',
+      name: 'Gold Drill',
+      oreName: 'Gold',
+      color: 0xfacc15,
+      hex: '#facc15',
+      emissive: 0x6b4a00,
+      baseUnlock: 240,
+      baseUpgrade: 210,
+      baseValue: 45,
+      baseInterval: 2.4,
+      side: -1,
+      z: -5.2
+    },
+    {
+      id: 'ruby',
+      name: 'Ruby Drill',
+      oreName: 'Ruby',
+      color: 0xf43f5e,
+      hex: '#f43f5e',
+      emissive: 0x6d0d24,
+      baseUnlock: 900,
+      baseUpgrade: 650,
+      baseValue: 125,
+      baseInterval: 2.25,
+      side: 1,
+      z: -5.2
+    },
+    {
+      id: 'diamond',
+      name: 'Diamond Drill',
+      oreName: 'Diamond',
+      color: 0x38bdf8,
+      hex: '#38bdf8',
+      emissive: 0x0b4b75,
+      baseUnlock: 3100,
+      baseUpgrade: 1850,
+      baseValue: 320,
+      baseInterval: 2.1,
+      side: -1,
+      z: -1.8
+    },
+    {
+      id: 'mythril',
+      name: 'Mythril Drill',
+      oreName: 'Mythril',
+      color: 0xc084fc,
+      hex: '#c084fc',
+      emissive: 0x4b1d7a,
+      baseUnlock: 9500,
+      baseUpgrade: 5200,
+      baseValue: 850,
+      baseInterval: 1.95,
+      side: 1,
+      z: -1.8
+    }
+  ];
+
+  const PROCESSORS = [
+    {
+      id: 'washer',
+      name: 'Hydro Washer',
+      desc: 'Scrubs raw ore clean for ×1.5 value',
+      mult: 1.5,
+      cost: 120,
+      color: 0x22d3ee,
+      hex: '#22d3ee',
+      z: 0.9,
+      stage: 1
+    },
+    {
+      id: 'smelter',
+      name: 'Smelter Kiln',
+      desc: 'Melts ore into glowing ingots (×2.0)',
+      mult: 2.0,
+      cost: 650,
+      color: 0xf97316,
+      hex: '#f97316',
+      z: 3.3,
+      stage: 2
+    },
+    {
+      id: 'laser',
+      name: 'Laser Refiner',
+      desc: 'Cuts ingots into radiant crystals (×2.5)',
+      mult: 2.5,
+      cost: 2600,
+      color: 0x38bdf8,
+      hex: '#38bdf8',
+      z: 5.7,
+      stage: 3
+    },
+    {
+      id: 'quantum',
+      name: 'Quantum Polisher',
+      desc: 'Supercharges gems with gold aura (×3.5)',
+      mult: 3.5,
+      cost: 8500,
+      color: 0xfacc15,
+      hex: '#facc15',
+      z: 8.1,
+      stage: 4
+    }
+  ];
+
+  const UPGRADES = [
+    {
+      id: 'pickaxe',
+      name: 'Pickaxe Power',
+      desc: 'Stronger quarry crystal strikes',
+      baseCost: 25,
+      growth: 1.65,
+      maxLevel: 25,
+      hex: '#38bdf8'
+    },
+    {
+      id: 'belt',
+      name: 'Belt Overdrive',
+      desc: 'Faster conveyor movement speed',
+      baseCost: 85,
+      growth: 1.9,
+      maxLevel: 12,
+      hex: '#22d37b'
+    },
+    {
+      id: 'drone',
+      name: 'Mining Drone',
+      desc: 'Auto-mines quarry & drops bonus ore',
+      baseCost: 280,
+      growth: 2.35,
+      maxLevel: 8,
+      hex: '#facc15'
+    },
+    {
+      id: 'crit',
+      name: 'Golden Vein',
+      desc: '+6% chance for ×3 crit ore value',
+      baseCost: 200,
+      growth: 2.0,
+      maxLevel: 10,
+      hex: '#f97316'
+    }
+  ];
+
+  const CAM_PRESETS = {
+    overview: { theta: 0.58, phi: 0.92, radius: 28.5, target: new THREE.Vector3(0, 0.4, -0.3) },
+    quarry:   { theta: 2.48, phi: 0.96, radius: 15.5, target: new THREE.Vector3(0, 1.3, -8.2) },
+    belt:     { theta: 1.32, phi: 1.02, radius: 17.5, target: new THREE.Vector3(0, 1.2, 2.2) },
+    furnace:  { theta: 0.42, phi: 1.02, radius: 13.5, target: new THREE.Vector3(0, 1.5, 9.2) }
+  };
+
+  // =========================================================================
+  // 2. GAME STATE & HELPERS
+  // =========================================================================
+  function defaultState() {
+    const drillLevels = {};
+    DRILLS.forEach(d => { drillLevels[d.id] = d.id === 'copper' ? 1 : 0; });
+    const processors = {};
+    PROCESSORS.forEach(p => { processors[p.id] = false; });
+    const upgrades = {};
+    UPGRADES.forEach(u => { upgrades[u.id] = 0; });
+
+    return {
+      cash: 20,
+      lifetime: 20,
+      oresSold: 0,
+      rebirths: 0,
+      drillLevels,
+      processors,
+      upgrades,
+      soundOn: true,
+      hintDismissed: false
+    };
+  }
+
+  let state = loadState();
+  let activeTab = 'drills';
+  let gameStarted = false;
+  let incomeSamples = []; // { time, amount } for rolling $/s estimate
+  let combo = 1.0;
+  let comboTimer = 0;
+  let drillTimers = {};
+  DRILLS.forEach(d => { drillTimers[d.id] = 0.6; });
+  let droneTimer = 1.5;
+
+  function loadState() {
+    const base = defaultState();
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return base;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return base;
+      base.cash = Number(parsed.cash) || 0;
+      base.lifetime = Math.max(base.cash, Number(parsed.lifetime) || 0);
+      base.oresSold = Number(parsed.oresSold) || 0;
+      base.rebirths = Number(parsed.rebirths) || 0;
+      base.soundOn = parsed.soundOn !== false;
+      base.hintDismissed = !!parsed.hintDismissed;
+      DRILLS.forEach(d => {
+        if (parsed.drillLevels && typeof parsed.drillLevels[d.id] === 'number') {
+          base.drillLevels[d.id] = Math.max(0, Math.floor(parsed.drillLevels[d.id]));
+        }
+      });
+      if (base.drillLevels.copper < 1) base.drillLevels.copper = 1;
+      PROCESSORS.forEach(p => {
+        if (parsed.processors) base.processors[p.id] = !!parsed.processors[p.id];
+      });
+      UPGRADES.forEach(u => {
+        if (parsed.upgrades && typeof parsed.upgrades[u.id] === 'number') {
+          base.upgrades[u.id] = Math.max(0, Math.min(u.maxLevel, Math.floor(parsed.upgrades[u.id])));
+        }
+      });
+      return base;
+    } catch (e) {
+      return base;
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    } catch (e) { /* ignore quota */ }
+  }
+
+  function prestigeMult() {
+    return 1 + state.rebirths;
+  }
+
+  function rebirthGoal() {
+    return Math.round(REBIRTH_BASE_GOAL * Math.pow(2.4, state.rebirths));
+  }
+
+  function canRebirth() {
+    return state.lifetime >= rebirthGoal();
+  }
+
+  function beltSpeed() {
+    return 2.6 + state.upgrades.belt * 0.52;
+  }
+
+  function pickaxeValue() {
+    const base = 5 + state.upgrades.pickaxe * 7 + Math.pow(state.upgrades.pickaxe, 1.55) * 3.5;
+    return Math.round(base * prestigeMult());
+  }
+
+  function critChance() {
+    return 0.04 + state.upgrades.crit * 0.06;
+  }
+
+  function drillCost(drill) {
+    const lvl = state.drillLevels[drill.id];
+    if (lvl === 0) return drill.baseUnlock;
+    return Math.round(drill.baseUpgrade * Math.pow(1.52, lvl - 1));
+  }
+
+  function drillValue(drill, lvlOverride) {
+    const lvl = lvlOverride !== undefined ? lvlOverride : Math.max(1, state.drillLevels[drill.id]);
+    return Math.round(drill.baseValue * (1 + (lvl - 1) * 0.38));
+  }
+
+  function drillInterval(drill, lvlOverride) {
+    const lvl = lvlOverride !== undefined ? lvlOverride : Math.max(1, state.drillLevels[drill.id]);
+    return Math.max(0.62, drill.baseInterval * Math.pow(0.92, lvl - 1));
+  }
+
+  function upgradeCost(upg) {
+    const lvl = state.upgrades[upg.id];
+    return Math.round(upg.baseCost * Math.pow(upg.growth, lvl));
+  }
+
+  function processorTotalMult() {
+    let m = 1;
+    for (const p of PROCESSORS) {
+      if (state.processors[p.id]) m *= p.mult;
+    }
+    return m;
+  }
+
+  function formatMoney(n) {
+    const abs = Math.abs(n);
+    if (abs >= 1e9) return '$' + (n / 1e9).toFixed(2) + 'B';
+    if (abs >= 1e6) return '$' + (n / 1e6).toFixed(2) + 'M';
+    if (abs >= 1e4) return '$' + (n / 1e3).toFixed(1) + 'K';
+    return '$' + Math.floor(n).toLocaleString();
+  }
+
+  function formatInt(n) {
+    if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+    if (n >= 1e4) return (n / 1e3).toFixed(1) + 'K';
+    return Math.floor(n).toLocaleString();
+  }
+
+  function recordIncome(amount) {
+    state.cash += amount;
+    state.lifetime += amount;
+    incomeSamples.push({ time: performance.now(), amount });
+  }
+
+  function getIncomeRate() {
+    const now = performance.now();
+    const windowMs = 6000;
+    while (incomeSamples.length && now - incomeSamples[0].time > windowMs) {
+      incomeSamples.shift();
+    }
+    let sum = 0;
+    for (const s of incomeSamples) sum += s.amount;
+    return sum / (windowMs / 1000);
+  }
+
+  // =========================================================================
+  // 3. PROCEDURAL WEB AUDIO
+  // =========================================================================
+  let audioCtx = null;
+
+  function ensureAudio() {
+    if (!state.soundOn) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playTone(freq, duration, type, volume, freqEnd) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type || 'triangle';
+    osc.frequency.setValueAtTime(freq, now);
+    if (freqEnd) osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + duration);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(volume || 0.08, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  function sfxMine(isCrit) {
+    const base = 520 + Math.random() * 90 + (combo - 1) * 140;
+    playTone(base, 0.11, 'triangle', 0.09, base * 1.45);
+    if (isCrit) {
+      playTone(base * 1.5, 0.19, 'sine', 0.11, base * 2.1);
+      setTimeout(() => playTone(base * 2.0, 0.22, 'triangle', 0.09, base * 2.4), 50);
+    }
+  }
+
+  function sfxSell(value) {
+    const pitchBoost = Math.min(260, Math.log10(Math.max(1, value)) * 68);
+    playTone(440 + pitchBoost, 0.09, 'sine', 0.045, 580 + pitchBoost);
+  }
+
+  function sfxBuild() {
+    const notes = [392, 523.25, 659.25, 783.99];
+    notes.forEach((n, i) => {
+      setTimeout(() => playTone(n, 0.18, 'triangle', 0.09), i * 55);
+    });
+  }
+
+  function sfxUpgrade() {
+    playTone(523.25, 0.12, 'triangle', 0.075);
+    setTimeout(() => playTone(698.46, 0.16, 'triangle', 0.075), 55);
+  }
+
+  function sfxRebirth() {
+    const chord = [261.63, 329.63, 392.0, 523.25, 659.25, 1046.5];
+    chord.forEach((n, i) => {
+      setTimeout(() => playTone(n, 0.55, 'sine', 0.085), i * 70);
+    });
+  }
+
+  // =========================================================================
+  // 4. THREE.JS SCENE SETUP
+  // =========================================================================
+  const canvas = document.getElementById('scene');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.06;
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0xb7dff7, 48, 128);
+
+  const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 240);
+
+  // Orbit camera state
+  const camState = {
+    theta: 0.58,
+    phi: 0.92,
+    radius: 28.5,
+    target: new THREE.Vector3(0, 0.4, -0.3),
+    goalTheta: 0.58,
+    goalPhi: 0.92,
+    goalRadius: 28.5,
+    goalTarget: new THREE.Vector3(0, 0.4, -0.3)
+  };
+  let screenShake = 0;
+
+  function applyCameraPreset(name) {
+    const p = CAM_PRESETS[name];
+    if (!p) return;
+    camState.goalTheta = p.theta;
+    camState.goalPhi = p.phi;
+    camState.goalRadius = p.radius;
+    camState.goalTarget.copy(p.target);
+    document.querySelectorAll('.cam-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.cam === name);
+    });
+  }
+
+  // Sky dome shader (bright sunlit sky to warm golden horizon)
+  const skyGeo = new THREE.SphereGeometry(150, 28, 20);
+  const skyMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: {
+      topColor: { value: new THREE.Color(0x2a7de1) },
+      midColor: { value: new THREE.Color(0x88ccf7) },
+      bottomColor: { value: new THREE.Color(0xffebd0) }
+    },
+    vertexShader: `
+      varying vec3 vWorldPos;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 topColor;
+      uniform vec3 midColor;
+      uniform vec3 bottomColor;
+      varying vec3 vWorldPos;
+      void main() {
+        float h = normalize(vWorldPos).y;
+        vec3 col = mix(bottomColor, midColor, smoothstep(-0.18, 0.16, h));
+        col = mix(col, topColor, smoothstep(0.16, 0.72, h));
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `
+  });
+  scene.add(new THREE.Mesh(skyGeo, skyMat));
+
+  // Lighting
+  const hemiLight = new THREE.HemisphereLight(0xdff3ff, 0x5c6b53, 0.88);
+  hemiLight.position.set(0, 35, 0);
+  scene.add(hemiLight);
+
+  const sunLight = new THREE.DirectionalLight(0xfff4dc, 1.25);
+  sunLight.position.set(22, 34, 18);
+  sunLight.castShadow = true;
+  sunLight.shadow.mapSize.set(2048, 2048);
+  sunLight.shadow.camera.near = 5;
+  sunLight.shadow.camera.far = 95;
+  sunLight.shadow.camera.left = -26;
+  sunLight.shadow.camera.right = 26;
+  sunLight.shadow.camera.top = 24;
+  sunLight.shadow.camera.bottom = -24;
+  sunLight.shadow.bias = -0.0005;
+  scene.add(sunLight);
+
+  const fillLight = new THREE.DirectionalLight(0x8ec5ff, 0.35);
+  fillLight.position.set(-20, 12, -16);
+  scene.add(fillLight);
+
+  const furnaceLight = new THREE.PointLight(0xff8c2b, 1.5, 16, 2);
+  furnaceLight.position.set(0, 2.8, 10.6);
+  scene.add(furnaceLight);
+
+  const quarryLight = new THREE.PointLight(0x38bdf8, 1.3, 14, 2);
+  quarryLight.position.set(0, 2.6, -11.4);
+  scene.add(quarryLight);
+
+  // =========================================================================
+  // 5. PROCEDURAL TEXTURES & SPRITE LABELS
+  // =========================================================================
+  function createBeltTexture() {
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#26303d';
+    ctx.fillRect(0, 0, 128, 128);
+    // Subtle ribs
+    ctx.fillStyle = '#1b222c';
+    ctx.fillRect(0, 0, 128, 10);
+    ctx.fillRect(0, 64, 128, 10);
+    // Bright moving chevron
+    ctx.strokeStyle = '#ffd166';
+    ctx.lineWidth = 10;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(22, 24);
+    ctx.lineTo(64, 54);
+    ctx.lineTo(106, 24);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(255, 209, 102, 0.55)';
+    ctx.beginPath();
+    ctx.moveTo(22, 88);
+    ctx.lineTo(64, 118);
+    ctx.lineTo(106, 88);
+    ctx.stroke();
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(1, 8.5);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  function createGrassTexture() {
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#5bb962';
+    ctx.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 420; i++) {
+      const x = Math.random() * 128;
+      const y = Math.random() * 128;
+      const r = 1 + Math.random() * 3;
+      ctx.fillStyle = Math.random() > 0.5 ? 'rgba(118, 224, 104, 0.25)' : 'rgba(54, 140, 68, 0.22)';
+      ctx.fillRect(x, y, r, r);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(6, 5);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  function drawPadLabel(canvasEl, title, priceText, affordable) {
+    const ctx = canvasEl.getContext('2d');
+    const w = canvasEl.width;
+    const h = canvasEl.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // Pill background
+    ctx.fillStyle = affordable ? 'rgba(10, 28, 20, 0.9)' : 'rgba(18, 24, 34, 0.88)';
+    roundRect(ctx, 8, 8, w - 16, h - 16, 22);
+    ctx.fill();
+
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = affordable ? '#2be589' : '#64748b';
+    roundRect(ctx, 8, 8, w - 16, h - 16, 22);
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 30px Segoe UI, sans-serif';
+    ctx.fillText(title, w / 2, 54);
+
+    ctx.fillStyle = affordable ? '#3df79d' : '#fca5a5';
+    ctx.font = '900 36px Segoe UI, sans-serif';
+    ctx.fillText(priceText, w / 2, 100);
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  // =========================================================================
+  // 6. WORLD BUILDER — FLOATING SKY ISLAND, QUARRY, BELT, FURNACE
+  // =========================================================================
+  const worldGroup = new THREE.Group();
+  scene.add(worldGroup);
+
+  const interactables = []; // meshes for raycasting
+  const animatedPopups = []; // pop-in spring animations { obj, t }
+
+  // Floating sky island plateau
+  const grassMat = new THREE.MeshStandardMaterial({
+    map: createGrassTexture(),
+    roughness: 0.92,
+    metalness: 0.02
+  });
+  const dirtMat = new THREE.MeshStandardMaterial({ color: 0xa67652, roughness: 0.95 });
+  const rockMat = new THREE.MeshStandardMaterial({ color: 0x6f7b8a, roughness: 0.9, flatShading: true });
+  const darkRockMat = new THREE.MeshStandardMaterial({ color: 0x4f5a67, roughness: 0.92, flatShading: true });
+  const metalMat = new THREE.MeshStandardMaterial({ color: 0x5c6b7a, roughness: 0.35, metalness: 0.72 });
+  const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x2a333e, roughness: 0.42, metalness: 0.75 });
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0x8d5b34, roughness: 0.88 });
+
+  // Main grass deck
+  const islandTop = new THREE.Mesh(new THREE.BoxGeometry(27.5, 1.0, 29.5), grassMat);
+  islandTop.position.set(0, -0.5, -0.5);
+  islandTop.receiveShadow = true;
+  worldGroup.add(islandTop);
+
+  // Subtle paved concrete factory apron down the center
+  const apronMat = new THREE.MeshStandardMaterial({ color: 0xc8ced6, roughness: 0.85, metalness: 0.05 });
+  const centerApron = new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.08, 25.0), apronMat);
+  centerApron.position.set(0, 0.04, -0.5);
+  centerApron.receiveShadow = true;
+  worldGroup.add(centerApron);
+
+  // Safety yellow border stripes along concrete pad
+  const stripeMat = new THREE.MeshStandardMaterial({ color: 0xf4c430, roughness: 0.65 });
+  [-5.62, 5.62].forEach(sx => {
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.09, 24.8), stripeMat);
+    stripe.position.set(sx, 0.045, -0.5);
+    stripe.receiveShadow = true;
+    worldGroup.add(stripe);
+  });
+
+  // Layered cliff underside
+  const dirtLayer = new THREE.Mesh(new THREE.BoxGeometry(26.6, 2.2, 28.6), dirtMat);
+  dirtLayer.position.set(0, -2.0, -0.5);
+  dirtLayer.receiveShadow = true;
+  worldGroup.add(dirtLayer);
+
+  const rockBase = new THREE.Mesh(new THREE.CylinderGeometry(16.2, 5.2, 8.8, 10), rockMat);
+  rockBase.position.set(0, -7.2, -0.5);
+  rockBase.rotation.y = 0.25;
+  worldGroup.add(rockBase);
+
+  const rockTip = new THREE.Mesh(new THREE.ConeGeometry(5.6, 5.5, 7), darkRockMat);
+  rockTip.position.set(0.4, -13.6, -0.2);
+  rockTip.rotation.x = Math.PI;
+  worldGroup.add(rockTip);
+
+  // Decorative floating mini islets
+  const floatingIslets = [];
+  const isletDefs = [
+    { x: -21, y: 1.5, z: -12, s: 1.6 },
+    { x: 22, y: 2.8, z: -8, s: 1.3 },
+    { x: -20, y: -3.2, z: 11, s: 1.45 },
+    { x: 21, y: -2.0, z: 10, s: 1.15 },
+    { x: 0, y: 3.5, z: -26, s: 1.9 }
+  ];
+  isletDefs.forEach((def, idx) => {
+    const g = new THREE.Group();
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(def.s * 1.4, def.s * 1.25, 0.55, 7), grassMat);
+    const bot = new THREE.Mesh(new THREE.ConeGeometry(def.s * 1.25, def.s * 2.2, 7), rockMat);
+    bot.rotation.x = Math.PI;
+    bot.position.y = -def.s * 1.1 - 0.25;
+    g.add(top, bot);
+    if (idx % 2 === 0) {
+      const miniTree = makePineTree(0.7);
+      miniTree.position.set(0, 0.25, 0);
+      g.add(miniTree);
+    } else {
+      const cryst = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.55, 0),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0b4b75, roughness: 0.2, metalness: 0.3 })
+      );
+      cryst.position.set(0, 0.85, 0);
+      g.add(cryst);
+    }
+    g.position.set(def.x, def.y, def.z);
+    g.userData = { baseY: def.y, phase: idx * 1.3 };
+    floatingIslets.push(g);
+    scene.add(g);
+  });
+
+  // Soft low-poly clouds
+  const clouds = [];
+  const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0, flatShading: true });
+  for (let i = 0; i < 12; i++) {
+    const cg = new THREE.Group();
+    const puffs = 3 + Math.floor(Math.random() * 2);
+    for (let p = 0; p < puffs; p++) {
+      const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(1.6 + Math.random() * 1.4, 0), cloudMat);
+      puff.position.set((p - 1.2) * 1.9, (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.9);
+      puff.scale.y = 0.58;
+      cg.add(puff);
+    }
+    const angle = (i / 12) * Math.PI * 2;
+    const dist = 28 + Math.random() * 26;
+    cg.position.set(Math.cos(angle) * dist, -12 + Math.random() * 22, Math.sin(angle) * dist);
+    cg.userData = { speed: 0.35 + Math.random() * 0.55 };
+    clouds.push(cg);
+    scene.add(cg);
+  }
+
+  // Stylized low-poly pine trees & perimeter props
+  function makePineTree(scale) {
+    const g = new THREE.Group();
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 1.0, 6), woodMat);
+    trunk.position.y = 0.5;
+    trunk.castShadow = true;
+    g.add(trunk);
+    const foliageMat = new THREE.MeshStandardMaterial({ color: 0x2d8f4e, roughness: 0.85, flatShading: true });
+    const f1 = new THREE.Mesh(new THREE.ConeGeometry(0.95, 1.5, 6), foliageMat);
+    f1.position.y = 1.55;
+    f1.castShadow = true;
+    const f2 = new THREE.Mesh(new THREE.ConeGeometry(0.72, 1.25, 6), foliageMat);
+    f2.position.y = 2.4;
+    f2.castShadow = true;
+    const f3 = new THREE.Mesh(new THREE.ConeGeometry(0.48, 0.95, 6), foliageMat);
+    f3.position.y = 3.1;
+    f3.castShadow = true;
+    g.add(f1, f2, f3);
+    g.scale.setScalar(scale || 1);
+    return g;
+  }
+
+  [
+    [-11.2, -12.0, 1.15], [-10.0, -7.2, 0.9], [-11.5, -2.5, 1.2], [-10.8, 3.8, 1.0], [-11.3, 10.6, 1.1],
+    [11.4, -11.4, 1.1], [10.4, -6.5, 0.88], [11.6, 0.2, 1.25], [10.6, 6.2, 0.95], [11.2, 11.2, 1.05],
+    [-8.6, 12.2, 0.85], [8.8, 12.1, 0.92]
+  ].forEach(([tx, tz, ts]) => {
+    const tree = makePineTree(ts);
+    tree.position.set(tx, 0, tz);
+    tree.rotation.y = Math.random() * Math.PI * 2;
+    worldGroup.add(tree);
+  });
+
+  // Perimeter rocks & warm lanterns
+  for (let i = 0; i < 12; i++) {
+    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.45 + Math.random() * 0.45, 0), rockMat);
+    const side = i % 2 === 0 ? -1 : 1;
+    rock.position.set(side * (9.2 + Math.random() * 3.2), 0.2, -12 + i * 2.1);
+    rock.scale.y = 0.65;
+    rock.rotation.set(Math.random(), Math.random(), Math.random());
+    rock.castShadow = true;
+    rock.receiveShadow = true;
+    worldGroup.add(rock);
+  }
+
+  // Lantern posts along the front walkway
+  [[-6.4, -10.5], [6.4, -10.5], [-6.4, 1.0], [6.4, 1.0], [-6.4, 9.6], [6.4, 9.6]].forEach(([lx, lz]) => {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 2.2, 6), darkMetalMat);
+    post.position.set(lx, 1.1, lz);
+    post.castShadow = true;
+    worldGroup.add(post);
+    const bulb = new THREE.Mesh(
+      new THREE.BoxGeometry(0.28, 0.34, 0.28),
+      new THREE.MeshBasicMaterial({ color: 0xffe49e })
+    );
+    bulb.position.set(lx, 2.32, lz);
+    worldGroup.add(bulb);
+  });
+
+  // -------------------------------------------------------------------------
+  // Main Conveyor Belt Spine (z: -10.2 → +10.2)
+  // -------------------------------------------------------------------------
+  const beltTexture = createBeltTexture();
+  const beltMat = new THREE.MeshStandardMaterial({
+    map: beltTexture,
+    roughness: 0.72,
+    metalness: 0.18
+  });
+
+  const BELT_TOP_Y = 0.68;
+  const beltDeck = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.32, 20.6), beltMat);
+  beltDeck.position.set(0, BELT_TOP_Y - 0.16, 0.0);
+  beltDeck.receiveShadow = true;
+  beltDeck.castShadow = true;
+  worldGroup.add(beltDeck);
+
+  // Guard rails
+  [-1.28, 1.28].forEach(rx => {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.44, 20.8), metalMat);
+    rail.position.set(rx, BELT_TOP_Y + 0.02, 0.0);
+    rail.castShadow = true;
+    rail.receiveShadow = true;
+    worldGroup.add(rail);
+  });
+
+  // Belt support legs
+  for (let lz = -9.0; lz <= 9.0; lz += 3.6) {
+    [-1.08, 1.08].forEach(lx => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.56, 0.22), darkMetalMat);
+      leg.position.set(lx, 0.28, lz);
+      leg.castShadow = true;
+      worldGroup.add(leg);
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // Glowing Quarry Crystal Core (Interactive click-to-mine!)
+  // -------------------------------------------------------------------------
+  const quarryGroup = new THREE.Group();
+  quarryGroup.position.set(0, 0, -11.9);
+  worldGroup.add(quarryGroup);
+
+  // Rocky mound
+  const mound = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 3.0, 1.35, 8), darkRockMat);
+  mound.position.y = 0.67;
+  mound.castShadow = true;
+  mound.receiveShadow = true;
+  quarryGroup.add(mound);
+
+  // Embedded colorful ore boulders
+  const boulderColors = [0xd97736, 0xfacc15, 0xf43f5e, 0x38bdf8, 0xc084fc];
+  boulderColors.forEach((col, i) => {
+    const ang = (i / boulderColors.length) * Math.PI * 2;
+    const b = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(0.55, 0),
+      new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.22, roughness: 0.3, metalness: 0.45, flatShading: true })
+    );
+    b.position.set(Math.cos(ang) * 1.7, 0.72 + (i % 2) * 0.25, Math.sin(ang) * 1.5);
+    b.castShadow = true;
+    quarryGroup.add(b);
+  });
+
+  // Main clickable giant crystal
+  const crystalCoreMat = new THREE.MeshStandardMaterial({
+    color: 0x38bdf8,
+    emissive: 0x0ea5e9,
+    emissiveIntensity: 0.55,
+    roughness: 0.12,
+    metalness: 0.35,
+    flatShading: true
+  });
+  const crystalCluster = new THREE.Group();
+  crystalCluster.position.set(0, 2.05, 0);
+  const mainCrystal = new THREE.Mesh(new THREE.OctahedronGeometry(1.18, 0), crystalCoreMat);
+  mainCrystal.scale.set(0.95, 1.45, 0.95);
+  mainCrystal.castShadow = true;
+  mainCrystal.userData = { interactType: 'quarry' };
+  crystalCluster.add(mainCrystal);
+  interactables.push(mainCrystal);
+
+  [-0.75, 0.75].forEach((cx, i) => {
+    const sub = new THREE.Mesh(new THREE.OctahedronGeometry(0.56, 0), crystalCoreMat);
+    sub.scale.set(0.75, 1.35, 0.75);
+    sub.position.set(cx, -0.35, i === 0 ? 0.45 : -0.35);
+    sub.rotation.z = i === 0 ? 0.4 : -0.45;
+    sub.castShadow = true;
+    sub.userData = { interactType: 'quarry' };
+    crystalCluster.add(sub);
+    interactables.push(sub);
+  });
+
+  quarryGroup.add(crystalCluster);
+
+  // Orbiting glowing ring around quarry crystal
+  const quarryRing = new THREE.Mesh(
+    new THREE.TorusGeometry(1.65, 0.06, 8, 36),
+    new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.7 })
+  );
+  quarryRing.position.set(0, 2.1, 0);
+  quarryRing.rotation.x = Math.PI / 2.6;
+  quarryGroup.add(quarryRing);
+
+  // Quarry floating sign
+  const quarrySignCanvas = document.createElement('canvas');
+  quarrySignCanvas.width = 256;
+  quarrySignCanvas.height = 72;
+  const qctx = quarrySignCanvas.getContext('2d');
+  qctx.fillStyle = 'rgba(10, 24, 38, 0.85)';
+  roundRect(qctx, 8, 8, 240, 56, 20);
+  qctx.fill();
+  qctx.strokeStyle = '#38bdf8';
+  qctx.lineWidth = 4;
+  qctx.stroke();
+  qctx.fillStyle = '#e0f2fe';
+  qctx.font = 'bold 26px Segoe UI, sans-serif';
+  qctx.textAlign = 'center';
+  qctx.fillText('⛏ CLICK TO MINE', 128, 45);
+  const quarrySignTex = new THREE.CanvasTexture(quarrySignCanvas);
+  const quarrySign = new THREE.Sprite(new THREE.SpriteMaterial({ map: quarrySignTex, transparent: true }));
+  quarrySign.scale.set(3.2, 0.9, 1);
+  quarrySign.position.set(0, 4.45, 0);
+  quarryGroup.add(quarrySign);
+
+  let quarryBounce = 0;
+
+  // -------------------------------------------------------------------------
+  // Furnace Collector / Buyer Core (z: +11.1)
+  // -------------------------------------------------------------------------
+  const furnaceGroup = new THREE.Group();
+  furnaceGroup.position.set(0, 0, 11.1);
+  worldGroup.add(furnaceGroup);
+
+  const furnaceBase = new THREE.Mesh(new THREE.BoxGeometry(4.6, 1.5, 3.0), darkMetalMat);
+  furnaceBase.position.y = 0.75;
+  furnaceBase.castShadow = true;
+  furnaceBase.receiveShadow = true;
+  furnaceGroup.add(furnaceBase);
+
+  const furnaceTop = new THREE.Mesh(new THREE.BoxGeometry(3.8, 1.8, 2.4), new THREE.MeshStandardMaterial({ color: 0x3b424c, roughness: 0.5, metalness: 0.6 }));
+  furnaceTop.position.set(0, 2.1, 0.25);
+  furnaceTop.castShadow = true;
+  furnaceGroup.add(furnaceTop);
+
+  // Glowing molten intake window
+  const furnaceGlowMat = new THREE.MeshStandardMaterial({
+    color: 0xffaa33,
+    emissive: 0xff6600,
+    emissiveIntensity: 1.4,
+    roughness: 0.2
+  });
+  const intakeCore = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.15, 0.35), furnaceGlowMat);
+  intakeCore.position.set(0, 1.18, -1.42);
+  furnaceGroup.add(intakeCore);
+
+  // Side gold funnels
+  const funnelMat = new THREE.MeshStandardMaterial({ color: 0xf4c430, roughness: 0.35, metalness: 0.72 });
+  [-1.55, 1.55].forEach(fx => {
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.9, 0.9), funnelMat);
+    fin.position.set(fx, 1.25, -1.2);
+    fin.castShadow = true;
+    furnaceGroup.add(fin);
+  });
+
+  // Dual chimneys
+  [-1.15, 1.15].forEach(cx => {
+    const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.44, 2.8, 10), metalMat);
+    stack.position.set(cx, 3.8, 0.4);
+    stack.castShadow = true;
+    furnaceGroup.add(stack);
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.36, 0.28, 10), darkMetalMat);
+    rim.position.set(cx, 5.15, 0.4);
+    furnaceGroup.add(rim);
+  });
+
+  // Furnace sign
+  const fSignCanvas = document.createElement('canvas');
+  fSignCanvas.width = 256;
+  fSignCanvas.height = 68;
+  const fctx = fSignCanvas.getContext('2d');
+  fctx.fillStyle = 'rgba(28, 16, 10, 0.88)';
+  roundRect(fctx, 8, 8, 240, 52, 20);
+  fctx.fill();
+  fctx.strokeStyle = '#fbbf24';
+  fctx.lineWidth = 4;
+  fctx.stroke();
+  fctx.fillStyle = '#fef3c7';
+  fctx.font = 'bold 26px Segoe UI, sans-serif';
+  fctx.textAlign = 'center';
+  fctx.fillText('💰 SELL FURNACE', 128, 43);
+  const fSign = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(fSignCanvas), transparent: true }));
+  fSign.scale.set(3.2, 0.85, 1);
+  fSign.position.set(0, 6.2, 0.3);
+  furnaceGroup.add(fSign);
+
+  let furnacePulse = 0;
+
+  // -------------------------------------------------------------------------
+  // Drill Rigs & Their Interactive 3D Build Pads
+  // -------------------------------------------------------------------------
+  const drillVisuals = {}; // id -> { machine, pad, padRingMat, labelCanvas, labelTex, auger, piston, statusRing }
+
+  function buildDrillMesh(drill) {
+    const g = new THREE.Group();
+    const x = drill.side * 3.85;
+    g.position.set(x, 0, drill.z);
+
+    // Base platform
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.55, 2.5), darkMetalMat);
+    pad.position.y = 0.275;
+    pad.castShadow = true;
+    pad.receiveShadow = true;
+    g.add(pad);
+
+    // Colored ore housing
+    const accentMat = new THREE.MeshStandardMaterial({
+      color: drill.color,
+      emissive: drill.emissive,
+      roughness: 0.3,
+      metalness: 0.55
+    });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.85, 1.45, 1.85), accentMat);
+    body.position.set(drill.side * 0.12, 1.25, 0);
+    body.castShadow = true;
+    body.receiveShadow = true;
+    g.add(body);
+
+    // Top dome & beacon
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.85, 0.45, 8), metalMat);
+    cap.position.set(drill.side * 0.12, 2.18, 0);
+    cap.castShadow = true;
+    g.add(cap);
+
+    const statusRingMat = new THREE.MeshBasicMaterial({ color: drill.color });
+    const statusRing = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.06, 8, 24), statusRingMat);
+    statusRing.rotation.x = Math.PI / 2;
+    statusRing.position.set(drill.side * 0.12, 2.48, 0);
+    g.add(statusRing);
+
+    // Spinning auger drill bit
+    const auger = new THREE.Group();
+    auger.position.set(-drill.side * 0.1, 1.55, 0);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 1.4, 8), darkMetalMat);
+    shaft.rotation.z = Math.PI / 2;
+    auger.add(shaft);
+    const tip = new THREE.Mesh(
+      new THREE.ConeGeometry(0.36, 0.72, 6),
+      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.88, roughness: 0.2 })
+    );
+    tip.rotation.z = drill.side * (Math.PI / 2);
+    tip.position.x = -drill.side * 0.88;
+    auger.add(tip);
+    g.add(auger);
+
+    // Mini feeder chute straight onto main conveyor belt!
+    const chuteLength = 2.1;
+    const chute = new THREE.Mesh(new THREE.BoxGeometry(chuteLength, 0.16, 1.05), metalMat);
+    chute.position.set(-drill.side * 1.95, 0.86, 0);
+    chute.rotation.z = drill.side * 0.16;
+    chute.castShadow = true;
+    chute.receiveShadow = true;
+    g.add(chute);
+
+    // Feeder ore vein crystal beside drill
+    const vein = new THREE.Mesh(new THREE.OctahedronGeometry(0.62, 0), accentMat);
+    vein.position.set(drill.side * 1.38, 0.65, 0.45);
+    vein.scale.set(0.85, 1.3, 0.85);
+    vein.castShadow = true;
+    g.add(vein);
+
+    // Clickable hitbox to quick-upgrade or highlight drill
+    body.userData = { interactType: 'drill', id: drill.id };
+    interactables.push(body);
+
+    return { group: g, auger, statusRing, body };
+  }
+
+  function buildTycoonPad(x, z, type, id, title) {
+    const padGroup = new THREE.Group();
+    padGroup.position.set(x, 0.08, z);
+
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0x22d37b });
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.32, 0.22, 20), darkMetalMat);
+    base.position.y = 0.11;
+    base.receiveShadow = true;
+    padGroup.add(base);
+
+    const topPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.08, 20), ringMat);
+    topPlate.position.y = 0.22;
+    topPlate.userData = { interactType: 'pad', padType: type, id };
+    padGroup.add(topPlate);
+    interactables.push(topPlate);
+
+    const halo = new THREE.Mesh(
+      new THREE.RingGeometry(1.18, 1.42, 28),
+      new THREE.MeshBasicMaterial({ color: 0x22d37b, side: THREE.DoubleSide, transparent: true, opacity: 0.65 })
+    );
+    halo.rotation.x = -Math.PI / 2;
+    halo.position.y = 0.04;
+    padGroup.add(halo);
+
+    // Floating sharp label sprite
+    const labelCanvas = document.createElement('canvas');
+    labelCanvas.width = 320;
+    labelCanvas.height = 128;
+    const labelTex = new THREE.CanvasTexture(labelCanvas);
+    labelTex.encoding = THREE.sRGBEncoding;
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex, transparent: true }));
+    sprite.scale.set(2.8, 1.12, 1);
+    sprite.position.set(0, 1.35, 0);
+    sprite.userData = { interactType: 'pad', padType: type, id };
+    padGroup.add(sprite);
+    interactables.push(sprite);
+
+    drawPadLabel(labelCanvas, title, '$0', false);
+    worldGroup.add(padGroup);
+
+    return { padGroup, topPlate, ringMat, haloMat: halo.material, labelCanvas, labelTex };
+  }
+
+  DRILLS.forEach(drill => {
+    const built = buildDrillMesh(drill);
+    worldGroup.add(built.group);
+    const pad = buildTycoonPad(drill.side * 3.85, drill.z, 'drill', drill.id, drill.name.toUpperCase());
+    drillVisuals[drill.id] = { ...built, ...pad };
+  });
+
+  // -------------------------------------------------------------------------
+  // Processor Gates Along the Conveyor Belt
+  // -------------------------------------------------------------------------
+  const procVisuals = {};
+
+  function buildProcessorMesh(proc) {
+    const g = new THREE.Group();
+    g.position.set(0, 0, proc.z);
+    const accentMat = new THREE.MeshStandardMaterial({
+      color: proc.color,
+      emissive: proc.color,
+      emissiveIntensity: 0.35,
+      roughness: 0.25,
+      metalness: 0.5
+    });
+
+    // Side pillars straddling the belt
+    [-1.78, 1.78].forEach(px => {
+      const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.62, 2.95, 1.32), darkMetalMat);
+      pillar.position.set(px, 1.48, 0);
+      pillar.castShadow = true;
+      pillar.receiveShadow = true;
+      g.add(pillar);
+
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.24, 1.38), accentMat);
+      strip.position.set(px, 2.25, 0);
+      g.add(strip);
+    });
+
+    // Top bridge beam
+    const bridge = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.72, 1.38), metalMat);
+    bridge.position.set(0, 3.12, 0);
+    bridge.castShadow = true;
+    g.add(bridge);
+
+    let animPart = null;
+
+    if (proc.id === 'washer') {
+      // Spinning blue roller brush
+      const roller = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.28, 0.28, 2.35, 12),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.3, emissive: 0x0284c7, emissiveIntensity: 0.3 })
+      );
+      roller.rotation.z = Math.PI / 2;
+      roller.position.set(0, 1.55, 0);
+      g.add(roller);
+      animPart = roller;
+    } else if (proc.id === 'smelter') {
+      // Glowing molten ceiling & twin mini vents
+      const glowBar = new THREE.Mesh(
+        new THREE.BoxGeometry(2.3, 0.25, 0.9),
+        new THREE.MeshBasicMaterial({ color: 0xff8c2b })
+      );
+      glowBar.position.set(0, 2.68, 0);
+      g.add(glowBar);
+      [-1.1, 1.1].forEach(vx => {
+        const vent = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.95, 8), darkMetalMat);
+        vent.position.set(vx, 3.9, 0);
+        g.add(vent);
+      });
+      animPart = glowBar;
+    } else if (proc.id === 'laser') {
+      // Sweeping cyan plasma beam
+      const beam = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.08, 0.08, 2.55, 8),
+        new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.85 })
+      );
+      beam.rotation.z = Math.PI / 2;
+      beam.position.set(0, 1.85, 0);
+      g.add(beam);
+      animPart = beam;
+    } else if (proc.id === 'quantum') {
+      // Spinning golden gyroscope halo ring
+      const gyro = new THREE.Group();
+      gyro.position.set(0, 2.05, 0);
+      const ringA = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.08, 10, 32), accentMat);
+      const ringB = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.06, 10, 32), new THREE.MeshBasicMaterial({ color: 0xfff3b0 }));
+      ringB.rotation.x = Math.PI / 2;
+      gyro.add(ringA, ringB);
+      g.add(gyro);
+      animPart = gyro;
+    }
+
+    // Small multiplier badge floating above bridge
+    const badgeCanvas = document.createElement('canvas');
+    badgeCanvas.width = 160;
+    badgeCanvas.height = 64;
+    const bctx = badgeCanvas.getContext('2d');
+    bctx.fillStyle = 'rgba(10, 16, 26, 0.88)';
+    roundRect(bctx, 6, 6, 148, 52, 18);
+    bctx.fill();
+    bctx.strokeStyle = proc.hex;
+    bctx.lineWidth = 5;
+    bctx.stroke();
+    bctx.fillStyle = '#fff';
+    bctx.font = '900 32px Segoe UI, sans-serif';
+    bctx.textAlign = 'center';
+    bctx.fillText('×' + proc.mult.toFixed(1), 80, 44);
+    const badge = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(badgeCanvas), transparent: true }));
+    badge.scale.set(1.7, 0.68, 1);
+    badge.position.set(0, 4.15, 0);
+    g.add(badge);
+
+    return { group: g, animPart };
+  }
+
+  PROCESSORS.forEach(proc => {
+    const built = buildProcessorMesh(proc);
+    worldGroup.add(built.group);
+    // Offset pad beside the belt so it never covers moving ores!
+    const pad = buildTycoonPad(-2.9, proc.z, 'processor', proc.id, proc.name.toUpperCase());
+    procVisuals[proc.id] = { ...built, ...pad };
+  });
+
+  // -------------------------------------------------------------------------
+  // Hovering Mining Drone (visible once upgrades.drone >= 1)
+  // -------------------------------------------------------------------------
+  const droneGroup = new THREE.Group();
+  const droneBody = new THREE.Mesh(
+    new THREE.SphereGeometry(0.45, 14, 12),
+    new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.55, roughness: 0.25 })
+  );
+  droneGroup.add(droneBody);
+  const droneVisor = new THREE.Mesh(
+    new THREE.BoxGeometry(0.55, 0.2, 0.3),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+  );
+  droneVisor.position.set(0, 0.04, 0.36);
+  droneGroup.add(droneVisor);
+  const droneRotor = new THREE.Mesh(
+    new THREE.TorusGeometry(0.62, 0.05, 8, 24),
+    new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.8 })
+  );
+  droneRotor.rotation.x = Math.PI / 2;
+  droneGroup.add(droneRotor);
+  droneGroup.visible = false;
+  worldGroup.add(droneGroup);
+
+  // Laser beam line from drone to quarry
+  const laserGeo = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(0, 3, -10),
+    new THREE.Vector3(0, 2, -12)
+  ]);
+  const laserMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0 });
+  const droneLaser = new THREE.Line(laserGeo, laserMat);
+  worldGroup.add(droneLaser);
+
+  // Sync all 3D machine/pad visibility with state
+  function syncWorldVisuals(popTarget) {
+    DRILLS.forEach(d => {
+      const v = drillVisuals[d.id];
+      const unlocked = state.drillLevels[d.id] > 0;
+      const wasHidden = !v.group.visible;
+      v.group.visible = unlocked;
+      v.padGroup.visible = !unlocked;
+      if (unlocked && (wasHidden || popTarget === d.id)) {
+        v.group.scale.setScalar(0.15);
+        animatedPopups.push({ obj: v.group, t: 0 });
+      }
+      if (!unlocked) {
+        const cost = drillCost(d);
+        const afford = state.cash >= cost;
+        v.ringMat.color.setHex(afford ? 0x22d37b : 0x64748b);
+        v.haloMat.color.setHex(afford ? 0x22d37b : 0x94a3b8);
+        drawPadLabel(v.labelCanvas, d.name.toUpperCase(), formatMoney(cost), afford);
+        v.labelTex.needsUpdate = true;
+      }
+    });
+
+    PROCESSORS.forEach(p => {
+      const v = procVisuals[p.id];
+      const owned = !!state.processors[p.id];
+      const wasHidden = !v.group.visible;
+      v.group.visible = owned;
+      v.padGroup.visible = !owned;
+      if (owned && (wasHidden || popTarget === p.id)) {
+        v.group.scale.setScalar(0.15);
+        animatedPopups.push({ obj: v.group, t: 0 });
+      }
+      if (!owned) {
+        const afford = state.cash >= p.cost;
+        v.ringMat.color.setHex(afford ? 0x22d37b : 0x64748b);
+        v.haloMat.color.setHex(afford ? 0x22d37b : 0x94a3b8);
+        drawPadLabel(v.labelCanvas, p.name.toUpperCase(), formatMoney(p.cost), afford);
+        v.labelTex.needsUpdate = true;
+      }
+    });
+
+    droneGroup.visible = state.upgrades.drone > 0;
+  }
+
+  // =========================================================================
+  // 7. ORE CHUNK SIMULATION & PARTICLE EFFECTS
+  // =========================================================================
+  const rawOreGeo = new THREE.DodecahedronGeometry(0.32, 0);
+  const ingotGeo = new THREE.BoxGeometry(0.46, 0.24, 0.66);
+  const crystalGeo = new THREE.OctahedronGeometry(0.36, 0);
+  const auraRingGeo = new THREE.TorusGeometry(0.44, 0.04, 6, 16);
+
+  const activeOres = [];
+  const particles = [];
+  const smokePuffs = [];
+  const particleGeo = new THREE.BoxGeometry(0.14, 0.14, 0.14);
+  const smokeGeo = new THREE.DodecahedronGeometry(0.28, 0);
+  const smokeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.62, roughness: 1, flatShading: true });
+  const particleMatCache = {};
+
+  function getParticleMat(colorHex) {
+    if (!particleMatCache[colorHex]) {
+      particleMatCache[colorHex] = new THREE.MeshBasicMaterial({ color: colorHex });
+    }
+    return particleMatCache[colorHex];
+  }
+
+  function spawnParticles(pos, colorHex, count, speed) {
+    const n = count || 8;
+    const mat = getParticleMat(colorHex);
+    for (let i = 0; i < n; i++) {
+      const m = new THREE.Mesh(particleGeo, mat);
+      m.position.copy(pos);
+      const ang = Math.random() * Math.PI * 2;
+      const spd = (0.8 + Math.random() * 1.4) * (speed || 2.8);
+      worldGroup.add(m);
+      particles.push({
+        mesh: m,
+        vx: Math.cos(ang) * spd,
+        vy: 1.8 + Math.random() * 3.2,
+        vz: Math.sin(ang) * spd,
+        life: 0,
+        maxLife: 0.42 + Math.random() * 0.28
+      });
+    }
+  }
+
+  function spawnSmoke(x, y, z) {
+    const m = new THREE.Mesh(smokeGeo, smokeMat);
+    m.position.set(x, y, z);
+    m.scale.setScalar(0.55);
+    worldGroup.add(m);
+    smokePuffs.push({
+      mesh: m,
+      vx: (Math.random() - 0.5) * 0.35 + 0.18,
+      vy: 1.15 + Math.random() * 0.4,
+      vz: (Math.random() - 0.5) * 0.25,
+      life: 0,
+      maxLife: 2.2 + Math.random() * 0.6
+    });
+  }
+
+  function spawnOreChunk(drill, startX, startZ, bonusMult, isCrit) {
+    if (activeOres.length >= MAX_ACTIVE_ORES) {
+      // If saturated, instant-sell so player never loses value!
+      if (gameStarted) {
+        const val = Math.round(drillValue(drill) * processorTotalMult() * prestigeMult() * (bonusMult || 1) * (isCrit ? 3 : 1));
+        recordIncome(val);
+        state.oresSold++;
+      }
+      return;
+    }
+
+    const baseVal = drillValue(drill) * (bonusMult || 1);
+    const crit = isCrit !== undefined ? isCrit : (Math.random() < critChance());
+    const mat = new THREE.MeshStandardMaterial({
+      color: crit ? 0xffe066 : drill.color,
+      emissive: crit ? 0xff9900 : drill.emissive,
+      emissiveIntensity: crit ? 0.55 : 0.22,
+      roughness: 0.42,
+      metalness: 0.45,
+      flatShading: true
+    });
+
+    const group = new THREE.Group();
+    const core = new THREE.Mesh(rawOreGeo, mat);
+    core.castShadow = true;
+    group.add(core);
+
+    const startY = Math.abs(startX) > 0.6 ? 1.12 : BELT_TOP_Y + 0.34;
+    group.position.set(startX, startY, startZ);
+    worldGroup.add(group);
+
+    activeOres.push({
+      group,
+      core,
+      mat,
+      value: baseVal * (crit ? 3 : 1),
+      isCrit: crit,
+      laneOffset: (Math.random() - 0.5) * 0.9,
+      stage: 0, // 0 raw, 1 washed, 2 ingot, 3 crystal, 4 quantum
+      aura: null,
+      phase: Math.random() * Math.PI * 2,
+      fromSide: Math.abs(startX) > 0.55
+    });
+  }
+
+  function applyProcessorToOre(ore, proc) {
+    ore.value *= proc.mult;
+    ore.stage = proc.stage;
+    if (proc.stage === 1) {
+      // Washed: brighter, smoother, glossier
+      ore.mat.roughness = 0.2;
+      ore.mat.emissiveIntensity = 0.35;
+      ore.group.scale.setScalar(1.08);
+    } else if (proc.stage === 2) {
+      // Smelter: sleek glowing ingot bar!
+      ore.core.geometry = ingotGeo;
+      ore.mat.metalness = 0.82;
+      ore.mat.roughness = 0.18;
+      ore.mat.emissiveIntensity = 0.5;
+      ore.group.scale.setScalar(1.12);
+    } else if (proc.stage === 3) {
+      // Laser Refiner: sharp radiant crystal!
+      ore.core.geometry = crystalGeo;
+      ore.mat.emissiveIntensity = 0.7;
+      ore.group.scale.setScalar(1.22);
+    } else if (proc.stage === 4) {
+      // Quantum Polisher: golden orbiting halo!
+      if (!ore.aura) {
+        ore.aura = new THREE.Mesh(
+          auraRingGeo,
+          new THREE.MeshBasicMaterial({ color: 0xffe066 })
+        );
+        ore.aura.rotation.x = Math.PI / 2;
+        ore.group.add(ore.aura);
+      }
+      ore.group.scale.setScalar(1.3);
+    }
+    spawnParticles(ore.group.position, proc.color, 4, 1.8);
+  }
+
+  // =========================================================================
+  // 8. PROJECTED FLOATING POPUPS & TOASTS
+  // =========================================================================
+  const popupLayer = document.getElementById('popup-layer');
+  const toastContainer = document.getElementById('toast-container');
+  const floatingPopups = [];
+  const projVec = new THREE.Vector3();
+
+  function spawnPopup(worldPos, text, kind, color) {
+    const el = document.createElement('div');
+    el.className = 'float-pop' + (kind ? ' ' + kind : '');
+    el.textContent = text;
+    if (color) el.style.color = color;
+    popupLayer.appendChild(el);
+    floatingPopups.push({
+      el,
+      pos: worldPos.clone(),
+      vy: kind === 'crit' ? 2.4 : 1.7,
+      life: 0,
+      maxLife: kind === 'crit' ? 1.15 : 0.9
+    });
+  }
+
+  function showToast(message) {
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.textContent = message;
+    toastContainer.appendChild(t);
+    setTimeout(() => {
+      t.classList.add('fade-out');
+      setTimeout(() => t.remove(), 380);
+    }, 2600);
+  }
+
+  // =========================================================================
+  // 9. PLAYER ACTIONS (MINE, BUY, UPGRADE, REBIRTH)
+  // =========================================================================
+  function dismissHint() {
+    if (!state.hintDismissed) {
+      state.hintDismissed = true;
+      const hint = document.getElementById('hint-pill');
+      if (hint) hint.classList.add('faded');
+    }
+  }
+
+  function mineQuarry(fromDrone) {
+    if (!fromDrone) {
+      dismissHint();
+      combo = Math.min(2.0, combo + 0.08);
+      comboTimer = 1.65;
+    }
+    const isCrit = Math.random() < critChance();
+    const earned = Math.round(pickaxeValue() * (fromDrone ? 1 : combo) * (isCrit ? 3 : 1));
+    recordIncome(earned);
+
+    quarryBounce = 1.0;
+    if (isCrit && !fromDrone) screenShake = Math.max(screenShake, 0.22);
+
+    const burstPos = new THREE.Vector3(0, 2.35, -11.9);
+    spawnParticles(burstPos, isCrit ? 0xffe066 : 0x38bdf8, isCrit ? 16 : 9, isCrit ? 4.4 : 3.0);
+    spawnPopup(
+      new THREE.Vector3((Math.random() - 0.5) * 1.4, 3.3, -11.8),
+      (isCrit ? 'CRIT! +' : '+') + formatMoney(earned),
+      isCrit ? 'crit' : '',
+      isCrit ? '#ffe066' : '#7dd3fc'
+    );
+
+    // Spawn a physical bonus ore chunk onto the conveyor belt from highest unlocked drill!
+    let highestDrill = DRILLS[0];
+    for (const d of DRILLS) {
+      if (state.drillLevels[d.id] > 0) highestDrill = d;
+    }
+    spawnOreChunk(highestDrill, (Math.random() - 0.5) * 0.6, -9.85, 0.6, isCrit);
+
+    if (!fromDrone) sfxMine(isCrit);
+    updateHUD();
+  }
+
+  function buyOrUpgradeDrill(id) {
+    const drill = DRILLS.find(d => d.id === id);
+    if (!drill) return false;
+    const cost = drillCost(drill);
+    if (state.cash < cost) return false;
+
+    const wasLocked = state.drillLevels[id] === 0;
+    state.cash -= cost;
+    state.drillLevels[id] += 1;
+    drillTimers[id] = 0.2;
+
+    const pos = new THREE.Vector3(drill.side * 3.85, 1.4, drill.z);
+    spawnParticles(pos, drill.color, wasLocked ? 22 : 10, wasLocked ? 4.2 : 2.8);
+    spawnPopup(
+      pos.clone().add(new THREE.Vector3(0, 1.4, 0)),
+      wasLocked ? drill.name.toUpperCase() + '!' : 'LV ' + state.drillLevels[id],
+      'build'
+    );
+
+    if (wasLocked) {
+      sfxBuild();
+      showToast(`Unlocked ${drill.name}! (${drill.oreName} ore)`);
+      dismissHint();
+    } else {
+      sfxUpgrade();
+    }
+
+    syncWorldVisuals(wasLocked ? id : null);
+    renderDock();
+    updateHUD();
+    saveState();
+    return true;
+  }
+
+  function buyProcessor(id) {
+    const proc = PROCESSORS.find(p => p.id === id);
+    if (!proc || state.processors[id]) return false;
+    if (state.cash < proc.cost) return false;
+
+    state.cash -= proc.cost;
+    state.processors[id] = true;
+
+    const pos = new THREE.Vector3(0, 2.2, proc.z);
+    spawnParticles(pos, proc.color, 26, 4.6);
+    spawnPopup(pos.clone().add(new THREE.Vector3(0, 1.6, 0)), proc.name.toUpperCase() + ' ×' + proc.mult, 'build');
+    sfxBuild();
+    showToast(`Built ${proc.name}! Every ore now gets ×${proc.mult}`);
+    dismissHint();
+
+    syncWorldVisuals(id);
+    renderDock();
+    updateHUD();
+    saveState();
+    return true;
+  }
+
+  function buyUpgrade(id) {
+    const upg = UPGRADES.find(u => u.id === id);
+    if (!upg) return false;
+    if (state.upgrades[id] >= upg.maxLevel) return false;
+    const cost = upgradeCost(upg);
+    if (state.cash < cost) return false;
+
+    state.cash -= cost;
+    state.upgrades[id] += 1;
+    sfxUpgrade();
+
+    if (id === 'drone' && state.upgrades.drone === 1) {
+      showToast('Mining Drone deployed! Auto-mining quarry.');
+    }
+
+    syncWorldVisuals();
+    renderDock();
+    updateHUD();
+    saveState();
+    return true;
+  }
+
+  function performRebirth() {
+    if (!canRebirth()) return;
+    state.rebirths += 1;
+    state.cash = 20;
+    state.oresSold = 0;
+    DRILLS.forEach(d => { state.drillLevels[d.id] = d.id === 'copper' ? 1 : 0; });
+    PROCESSORS.forEach(p => { state.processors[p.id] = false; });
+    UPGRADES.forEach(u => { state.upgrades[u.id] = 0; });
+
+    // Clear active ores from scene
+    while (activeOres.length) {
+      const o = activeOres.pop();
+      worldGroup.remove(o.group);
+    }
+    incomeSamples = [];
+    lastAffordHash = '';
+
+    sfxRebirth();
+    screenShake = 0.35;
+    spawnParticles(new THREE.Vector3(0, 2.5, 0), 0xffe066, 40, 6.2);
+    showToast(`★ Rebirthed! Permanent multiplier is now ×${prestigeMult()}`);
+    document.getElementById('rebirth-modal').classList.add('hidden');
+
+    syncWorldVisuals();
+    renderDock();
+    updateHUD();
+    saveState();
+  }
+
+  function resetAllProgress() {
+    localStorage.removeItem(SAVE_KEY);
+    state = defaultState();
+    while (activeOres.length) {
+      const o = activeOres.pop();
+      worldGroup.remove(o.group);
+    }
+    incomeSamples = [];
+    lastAffordHash = '';
+    document.getElementById('reset-modal').classList.add('hidden');
+    showToast('Progress reset.');
+    syncWorldVisuals();
+    renderDock();
+    updateHUD();
+  }
+
+  // =========================================================================
+  // 10. UI & HUD RENDERING
+  // =========================================================================
+  const elCash = document.getElementById('stat-cash');
+  const elRate = document.getElementById('stat-rate');
+  const elOres = document.getElementById('stat-ores');
+  const elMult = document.getElementById('stat-mult');
+  const elComboPill = document.getElementById('combo-pill');
+  const elCombo = document.getElementById('stat-combo');
+  const elMineTag = document.getElementById('mine-power-tag');
+  const elRebirthBtn = document.getElementById('btn-rebirth');
+  const elRebirthLabel = document.getElementById('rebirth-btn-label');
+  const elDockCards = document.getElementById('dock-cards');
+
+  let lastAffordHash = '';
+
+  function countAffordable() {
+    let d = 0, p = 0, u = 0;
+    DRILLS.forEach(item => { if (state.cash >= drillCost(item)) d++; });
+    PROCESSORS.forEach(item => { if (!state.processors[item.id] && state.cash >= item.cost) p++; });
+    UPGRADES.forEach(item => { if (state.upgrades[item.id] < item.maxLevel && state.cash >= upgradeCost(item)) u++; });
+    return { d, p, u };
+  }
+
+  function updateHUD() {
+    elCash.textContent = formatMoney(state.cash);
+    elRate.textContent = '+' + formatMoney(getIncomeRate()) + '/s';
+    elOres.textContent = formatInt(state.oresSold);
+    elMult.textContent = '×' + prestigeMult();
+    elMineTag.textContent = '+' + formatMoney(pickaxeValue());
+
+    if (combo > 1.05) {
+      elComboPill.style.display = 'inline-flex';
+      elCombo.textContent = '×' + combo.toFixed(1);
+    } else {
+      elComboPill.style.display = 'none';
+    }
+
+    const readyRb = canRebirth();
+    elRebirthBtn.classList.toggle('ready', readyRb);
+    elRebirthLabel.textContent = readyRb ? 'REBIRTH!' : formatMoney(rebirthGoal());
+
+    const counts = countAffordable();
+    document.getElementById('badge-drills').textContent = counts.d || '';
+    document.getElementById('badge-processors').textContent = counts.p || '';
+    document.getElementById('badge-upgrades').textContent = counts.u || '';
+
+    // Refresh dock cards & 3D pads only when affordability state changes
+    const hash = [
+      activeTab,
+      state.cash >= rebirthGoal() ? 1 : 0,
+      ...DRILLS.map(d => state.drillLevels[d.id] + ':' + (state.cash >= drillCost(d) ? 1 : 0)),
+      ...PROCESSORS.map(p => (state.processors[p.id] ? 'Y' : (state.cash >= p.cost ? 'A' : 'N'))),
+      ...UPGRADES.map(u => state.upgrades[u.id] + ':' + (state.cash >= upgradeCost(u) ? 1 : 0))
+    ].join('|');
+
+    if (hash !== lastAffordHash) {
+      lastAffordHash = hash;
+      renderDock();
+      syncWorldVisuals();
+    }
+  }
+
+  function renderDock() {
+    elDockCards.innerHTML = '';
+
+    if (activeTab === 'drills') {
+      DRILLS.forEach(d => {
+        const lvl = state.drillLevels[d.id];
+        const cost = drillCost(d);
+        const afford = state.cash >= cost;
+        const card = document.createElement('button');
+        card.className = 'shop-card' + (afford ? ' affordable' : '') + (lvl > 0 ? ' owned' : '');
+        const val = drillValue(d);
+        const interval = drillInterval(d).toFixed(1);
+        card.innerHTML = `
+          <div class="card-top">
+            <span class="card-swatch" style="background:${d.hex};color:${d.hex}"></span>
+            <span class="card-name">${d.name}</span>
+            <span class="card-lvl">${lvl > 0 ? 'Lv ' + lvl : 'NEW'}</span>
+          </div>
+          <div class="card-info">${formatMoney(val)} ore · ${interval}s</div>
+          <div class="card-price">${lvl === 0 ? 'BUY ' : 'UP '}${formatMoney(cost)}</div>
+        `;
+        card.addEventListener('click', () => buyOrUpgradeDrill(d.id));
+        elDockCards.appendChild(card);
+      });
+    } else if (activeTab === 'processors') {
+      PROCESSORS.forEach(p => {
+        const owned = !!state.processors[p.id];
+        const afford = !owned && state.cash >= p.cost;
+        const card = document.createElement('button');
+        card.className = 'shop-card' + (afford ? ' affordable' : '') + (owned ? ' maxed' : '');
+        card.innerHTML = `
+          <div class="card-top">
+            <span class="card-swatch" style="background:${p.hex};color:${p.hex}"></span>
+            <span class="card-name">${p.name}</span>
+            <span class="card-lvl">×${p.mult}</span>
+          </div>
+          <div class="card-info">${p.desc}</div>
+          <div class="card-price">${owned ? 'ACTIVE ✓' : 'BUILD ' + formatMoney(p.cost)}</div>
+        `;
+        if (!owned) card.addEventListener('click', () => buyProcessor(p.id));
+        elDockCards.appendChild(card);
+      });
+    } else if (activeTab === 'upgrades') {
+      UPGRADES.forEach(u => {
+        const lvl = state.upgrades[u.id];
+        const maxed = lvl >= u.maxLevel;
+        const cost = maxed ? 0 : upgradeCost(u);
+        const afford = !maxed && state.cash >= cost;
+        const card = document.createElement('button');
+        card.className = 'shop-card' + (afford ? ' affordable' : '') + (maxed ? ' maxed' : '');
+        card.innerHTML = `
+          <div class="card-top">
+            <span class="card-swatch" style="background:${u.hex};color:${u.hex}"></span>
+            <span class="card-name">${u.name}</span>
+            <span class="card-lvl">${lvl}/${u.maxLevel}</span>
+          </div>
+          <div class="card-info">${u.desc}</div>
+          <div class="card-price">${maxed ? 'MAXED ★' : 'BUY ' + formatMoney(cost)}</div>
+        `;
+        if (!maxed) card.addEventListener('click', () => buyUpgrade(u.id));
+        elDockCards.appendChild(card);
+      });
+    }
+  }
+
+  // =========================================================================
+  // 11. INPUT, RAYCASTING & CAMERA CONTROLS
+  // =========================================================================
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  const tooltip = document.getElementById('world-tooltip');
+  const ttTitle = document.getElementById('tt-title');
+  const ttDesc = document.getElementById('tt-desc');
+  const ttCost = document.getElementById('tt-cost');
+
+  let isDragging = false;
+  let dragDistance = 0;
+  let lastX = 0, lastY = 0;
+  const keys = {};
+
+  function getInteractiveHit(clientX, clientY) {
+    pointer.x = (clientX / window.innerWidth) * 2 - 1;
+    pointer.y = -(clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(interactables, false);
+    for (const h of hits) {
+      let node = h.object;
+      let vis = true;
+      while (node) {
+        if (!node.visible) { vis = false; break; }
+        node = node.parent;
+      }
+      if (vis) return h.object;
+    }
+    return null;
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    if (!gameStarted) return;
+    isDragging = true;
+    dragDistance = 0;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+  });
+
+  canvas.addEventListener('pointermove', e => {
+    if (!gameStarted) return;
+    if (isDragging) {
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      dragDistance += Math.abs(dx) + Math.abs(dy);
+      lastX = e.clientX;
+      lastY = e.clientY;
+
+      if (e.buttons === 2) {
+        // Right-drag pan
+        const right = new THREE.Vector3();
+        camera.getWorldDirection(right);
+        right.y = 0;
+        right.normalize();
+        const side = new THREE.Vector3().crossVectors(right, new THREE.Vector3(0, 1, 0)).normalize();
+        camState.goalTarget.addScaledVector(side, -dx * 0.03);
+        camState.goalTarget.addScaledVector(right, dy * 0.03);
+        camState.goalTarget.x = Math.max(-11, Math.min(11, camState.goalTarget.x));
+        camState.goalTarget.z = Math.max(-13, Math.min(13, camState.goalTarget.z));
+      } else {
+        camState.goalTheta -= dx * 0.0068;
+        camState.goalPhi = Math.max(0.32, Math.min(1.38, camState.goalPhi - dy * 0.0058));
+      }
+      tooltip.classList.add('hidden');
+      return;
+    }
+
+    // Hover raycast for cursor & tooltip
+    const hit = getInteractiveHit(e.clientX, e.clientY);
+    if (hit) {
+      canvas.classList.add('pointer-hover');
+      const d = hit.userData;
+      if (d.interactType === 'quarry') {
+        ttTitle.textContent = '⛏ Quarry Crystal Core';
+        ttDesc.textContent = 'Click to strike & spawn bonus ore';
+        ttCost.textContent = '+' + formatMoney(pickaxeValue()) + ' / click';
+        ttCost.className = 'tt-cost';
+      } else if (d.interactType === 'pad' && d.padType === 'drill') {
+        const drill = DRILLS.find(x => x.id === d.id);
+        const cost = drillCost(drill);
+        ttTitle.textContent = 'Build ' + drill.name;
+        ttDesc.textContent = `Spawns ${formatMoney(drill.baseValue)} ${drill.oreName} ore`;
+        ttCost.textContent = 'Cost: ' + formatMoney(cost);
+        ttCost.className = 'tt-cost' + (state.cash < cost ? ' unaffordable' : '');
+      } else if (d.interactType === 'pad' && d.padType === 'processor') {
+        const proc = PROCESSORS.find(x => x.id === d.id);
+        ttTitle.textContent = 'Build ' + proc.name;
+        ttDesc.textContent = proc.desc;
+        ttCost.textContent = 'Cost: ' + formatMoney(proc.cost);
+        ttCost.className = 'tt-cost' + (state.cash < proc.cost ? ' unaffordable' : '');
+      } else if (d.interactType === 'drill') {
+        const drill = DRILLS.find(x => x.id === d.id);
+        const cost = drillCost(drill);
+        ttTitle.textContent = `${drill.name} (Lv ${state.drillLevels[d.id]})`;
+        ttDesc.textContent = 'Click to upgrade output & speed';
+        ttCost.textContent = 'Upgrade: ' + formatMoney(cost);
+        ttCost.className = 'tt-cost' + (state.cash < cost ? ' unaffordable' : '');
+      }
+      tooltip.style.left = e.clientX + 'px';
+      tooltip.style.top = e.clientY + 'px';
+      tooltip.classList.remove('hidden');
+    } else {
+      canvas.classList.remove('pointer-hover');
+      tooltip.classList.add('hidden');
+    }
+  });
+
+  canvas.addEventListener('pointerup', e => {
+    if (!gameStarted) return;
+    isDragging = false;
+    try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
+    if (dragDistance < 8 && e.button === 0) {
+      const hit = getInteractiveHit(e.clientX, e.clientY);
+      if (hit) {
+        const d = hit.userData;
+        if (d.interactType === 'quarry') {
+          mineQuarry(false);
+        } else if (d.interactType === 'pad') {
+          if (d.padType === 'drill') buyOrUpgradeDrill(d.id);
+          else if (d.padType === 'processor') buyProcessor(d.id);
+        } else if (d.interactType === 'drill') {
+          buyOrUpgradeDrill(d.id);
+        }
+      }
+    }
+  });
+
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+  canvas.addEventListener('wheel', e => {
+    if (!gameStarted) return;
+    e.preventDefault();
+    camState.goalRadius = Math.max(10.5, Math.min(44, camState.goalRadius + e.deltaY * 0.018));
+  }, { passive: false });
+
+  window.addEventListener('keydown', e => {
+    keys[e.code] = true;
+    if (!gameStarted) return;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      mineQuarry(false);
+    } else if (e.code === 'Digit1') applyCameraPreset('overview');
+    else if (e.code === 'Digit2') applyCameraPreset('quarry');
+    else if (e.code === 'Digit3') applyCameraPreset('belt');
+    else if (e.code === 'Digit4') applyCameraPreset('furnace');
+  });
+  window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  // UI Button Wiring
+  if (localStorage.getItem(SAVE_KEY)) {
+    document.getElementById('btn-play-label').textContent = 'CONTINUE';
+  }
+  document.getElementById('btn-play').addEventListener('click', () => {
+    ensureAudio();
+    gameStarted = true;
+    document.getElementById('title-screen').classList.add('hidden');
+    document.getElementById('hud').classList.remove('hidden');
+    if (state.hintDismissed) {
+      document.getElementById('hint-pill').classList.add('faded');
+    }
+    applyCameraPreset('overview');
+    syncWorldVisuals();
+    renderDock();
+    updateHUD();
+  });
+
+  document.querySelectorAll('.cam-btn').forEach(btn => {
+    btn.addEventListener('click', () => applyCameraPreset(btn.dataset.cam));
+  });
+
+  document.querySelectorAll('.dock-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      activeTab = tab.dataset.tab;
+      document.querySelectorAll('.dock-tab').forEach(t => t.classList.toggle('active', t === tab));
+      document.querySelector('.dock-shell').classList.remove('collapsed');
+      renderDock();
+    });
+  });
+
+  document.getElementById('btn-dock-toggle').addEventListener('click', () => {
+    const shell = document.querySelector('.dock-shell');
+    shell.classList.toggle('collapsed');
+    document.getElementById('btn-dock-toggle').textContent = shell.classList.contains('collapsed') ? '▴' : '▾';
+  });
+
+  document.getElementById('btn-mine-quick').addEventListener('click', () => mineQuarry(false));
+
+  const soundBtn = document.getElementById('btn-sound');
+  soundBtn.textContent = state.soundOn ? '🔊' : '🔇';
+  soundBtn.addEventListener('click', () => {
+    state.soundOn = !state.soundOn;
+    soundBtn.textContent = state.soundOn ? '🔊' : '🔇';
+    saveState();
+  });
+
+  // Rebirth modal
+  document.getElementById('btn-rebirth').addEventListener('click', () => {
+    document.getElementById('rb-lifetime').textContent = formatMoney(state.lifetime);
+    document.getElementById('rb-goal').textContent = formatMoney(rebirthGoal());
+    document.getElementById('rb-cur-mult').textContent = '×' + prestigeMult();
+    document.getElementById('rb-next-mult').textContent = '×' + (prestigeMult() + 1);
+    document.getElementById('btn-rb-confirm').disabled = !canRebirth();
+    document.getElementById('rebirth-modal').classList.remove('hidden');
+  });
+  document.getElementById('btn-rb-cancel').addEventListener('click', () => {
+    document.getElementById('rebirth-modal').classList.add('hidden');
+  });
+  document.getElementById('btn-rb-confirm').addEventListener('click', performRebirth);
+
+  // Reset modal
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    document.getElementById('reset-modal').classList.remove('hidden');
+  });
+  document.getElementById('btn-reset-cancel').addEventListener('click', () => {
+    document.getElementById('reset-modal').classList.add('hidden');
+  });
+  document.getElementById('btn-reset-confirm').addEventListener('click', resetAllProgress);
+
+  // =========================================================================
+  // 12. MAIN SIMULATION & RENDER LOOP
+  // =========================================================================
+  syncWorldVisuals();
+  renderDock();
+  updateHUD();
+
+  let prevTime = performance.now();
+  let saveTimer = 0;
+  let hudTimer = 0;
+  let smokeTimer = 0;
+  let elapsed = 0;
+
+  function animate(now) {
+    requestAnimationFrame(animate);
+    const dt = Math.min(0.05, (now - prevTime) / 1000);
+    prevTime = now;
+    elapsed += dt;
+
+    // Auto-save every 8s
+    saveTimer += dt;
+    if (saveTimer > 8) {
+      saveTimer = 0;
+      if (gameStarted) saveState();
+    }
+
+    // Chimney smoke puffs
+    smokeTimer += dt;
+    if (smokeTimer > 0.55) {
+      smokeTimer = 0;
+      const side = Math.random() > 0.5 ? 1.15 : -1.15;
+      spawnSmoke(side, 5.45, 11.5);
+    }
+
+    // Combo decay
+    if (comboTimer > 0) {
+      comboTimer -= dt;
+      if (comboTimer <= 0) combo = 1.0;
+    }
+
+    // Scroll conveyor texture forward toward the furnace (+Z)
+    const spd = beltSpeed();
+    beltTexture.offset.y += spd * dt * 0.42;
+
+    // Drill timers & auger animations
+    DRILLS.forEach(d => {
+      const lvl = state.drillLevels[d.id];
+      const v = drillVisuals[d.id];
+      if (lvl > 0) {
+        v.auger.rotation.x += dt * (4.5 + lvl * 0.45);
+        v.statusRing.rotation.z += dt * 1.8;
+        drillTimers[d.id] -= dt;
+        if (drillTimers[d.id] <= 0) {
+          drillTimers[d.id] = drillInterval(d);
+          spawnOreChunk(d, d.side * 2.55, d.z, 1);
+        }
+      } else {
+        // Gentle floating pulse on build pad
+        v.padGroup.position.y = 0.08 + Math.sin(elapsed * 3.2 + d.z) * 0.035;
+      }
+    });
+
+    // Processor animations
+    PROCESSORS.forEach(p => {
+      const v = procVisuals[p.id];
+      if (state.processors[p.id]) {
+        if (p.id === 'washer') v.animPart.rotation.x += dt * 5.2;
+        else if (p.id === 'smelter') v.animPart.material.color.setHSL(0.07 + Math.sin(elapsed * 6) * 0.015, 1, 0.56);
+        else if (p.id === 'laser') v.animPart.position.y = 1.45 + Math.sin(elapsed * 5) * 0.42;
+        else if (p.id === 'quantum') {
+          v.animPart.rotation.y += dt * 1.9;
+          v.animPart.rotation.z += dt * 1.1;
+        }
+      } else {
+        v.padGroup.position.y = 0.08 + Math.sin(elapsed * 3.4 + p.z) * 0.035;
+      }
+    });
+
+    // Drone AI (auto-mine quarry)
+    if (gameStarted && state.upgrades.drone > 0) {
+      const ang = elapsed * 1.15;
+      droneGroup.position.set(Math.cos(ang) * 3.2, 3.6 + Math.sin(elapsed * 2.8) * 0.28, -11.9 + Math.sin(ang) * 2.6);
+      droneGroup.lookAt(0, 2.2, -11.9);
+      droneRotor.rotation.z += dt * 8;
+
+      const droneInterval = Math.max(0.55, 2.6 - (state.upgrades.drone - 1) * 0.28);
+      droneTimer -= dt;
+      if (droneTimer <= 0) {
+        droneTimer = droneInterval;
+        mineQuarry(true);
+        const posArr = droneLaser.geometry.attributes.position.array;
+        posArr[0] = droneGroup.position.x; posArr[1] = droneGroup.position.y; posArr[2] = droneGroup.position.z;
+        posArr[3] = 0; posArr[4] = 2.2; posArr[5] = -11.9;
+        droneLaser.geometry.attributes.position.needsUpdate = true;
+        laserMat.opacity = 0.95;
+      }
+      if (laserMat.opacity > 0) laserMat.opacity = Math.max(0, laserMat.opacity - dt * 4.2);
+    }
+
+    // Move active ore chunks down chutes & conveyor belt
+    for (let i = activeOres.length - 1; i >= 0; i--) {
+      const ore = activeOres[i];
+      const pos = ore.group.position;
+
+      if (ore.fromSide) {
+        // Slide smoothly toward center lane
+        const slideDir = pos.x > 0 ? -1 : 1;
+        pos.x += slideDir * 3.6 * dt;
+        pos.y = Math.max(BELT_TOP_Y + 0.32, pos.y - 1.1 * dt);
+        if (Math.abs(pos.x) <= Math.abs(ore.laneOffset) + 0.08) {
+          ore.fromSide = false;
+          pos.y = BELT_TOP_Y + 0.32;
+        }
+      } else {
+        // Ride along +Z toward furnace
+        pos.z += spd * dt;
+        pos.x += (ore.laneOffset - pos.x) * Math.min(1, dt * 6);
+        pos.y = BELT_TOP_Y + 0.32 + Math.sin(elapsed * 5 + ore.phase) * 0.02;
+        ore.core.rotation.y += dt * (ore.stage >= 3 ? 2.8 : 1.1);
+        if (ore.aura) ore.aura.rotation.z += dt * 4.5;
+
+        // Check processor gates
+        for (const p of PROCESSORS) {
+          if (state.processors[p.id] && ore.stage < p.stage && pos.z >= p.z) {
+            applyProcessorToOre(ore, p);
+          }
+        }
+
+        // Arc into furnace collector core at z >= 10.1
+        if (pos.z >= 10.1) {
+          furnacePulse = 1.0;
+
+          if (gameStarted) {
+            const earned = Math.round(ore.value * prestigeMult());
+            recordIncome(earned);
+            state.oresSold += 1;
+            sfxSell(earned);
+            spawnParticles(new THREE.Vector3(pos.x, 1.35, 10.2), ore.isCrit ? 0xffe066 : 0xffaa33, 6, 2.2);
+            spawnPopup(
+              new THREE.Vector3(pos.x * 0.8, 2.2, 10.2),
+              '+' + formatMoney(earned),
+              ore.isCrit ? 'crit' : '',
+              ore.isCrit ? '#ffe066' : '#5efca9'
+            );
+          }
+
+          worldGroup.remove(ore.group);
+          ore.mat.dispose();
+          activeOres.splice(i, 1);
+        }
+      }
+    }
+
+    // Pop-in spring animations for newly unlocked machines
+    for (let i = animatedPopups.length - 1; i >= 0; i--) {
+      const a = animatedPopups[i];
+      a.t += dt * 3.8;
+      if (a.t >= 1) {
+        a.obj.scale.setScalar(1);
+        animatedPopups.splice(i, 1);
+      } else {
+        // Elastic overshoot
+        const s = 1 - Math.pow(1 - a.t, 3) + Math.sin(a.t * Math.PI) * 0.22;
+        a.obj.scale.setScalar(Math.max(0.05, s));
+      }
+    }
+
+    // Quarry crystal animation & click bounce
+    quarryBounce = Math.max(0, quarryBounce - dt * 4.5);
+    const qScale = 1 + Math.sin(quarryBounce * Math.PI) * 0.22;
+    crystalCluster.scale.setScalar(qScale);
+    crystalCluster.rotation.y += dt * 0.55;
+    crystalCluster.position.y = 2.05 + Math.sin(elapsed * 2.2) * 0.14;
+    quarryRing.rotation.z += dt * 0.9;
+    quarryLight.intensity = 1.2 + Math.sin(elapsed * 3) * 0.25 + quarryBounce * 1.4;
+
+    // Furnace pulse
+    furnacePulse = Math.max(0, furnacePulse - dt * 3.2);
+    furnaceGlowMat.emissiveIntensity = 1.25 + Math.sin(elapsed * 4.5) * 0.22 + furnacePulse * 1.6;
+    furnaceLight.intensity = 1.35 + furnacePulse * 2.2;
+
+    // Floating islets & drifting clouds
+    floatingIslets.forEach(isl => {
+      isl.position.y = isl.userData.baseY + Math.sin(elapsed * 0.9 + isl.userData.phase) * 0.55;
+    });
+    clouds.forEach(c => {
+      c.position.x += c.userData.speed * dt;
+      if (c.position.x > 62) c.position.x = -62;
+    });
+
+    // Update particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.life += dt;
+      if (p.life >= p.maxLife) {
+        worldGroup.remove(p.mesh);
+        particles.splice(i, 1);
+      } else {
+        p.vy -= 9.5 * dt;
+        p.mesh.position.x += p.vx * dt;
+        p.mesh.position.y += p.vy * dt;
+        p.mesh.position.z += p.vz * dt;
+        p.mesh.rotation.x += dt * 6;
+        p.mesh.rotation.y += dt * 5;
+        const sc = 1 - p.life / p.maxLife;
+        p.mesh.scale.setScalar(Math.max(0.01, sc));
+      }
+    }
+
+    // Update smoke puffs
+    for (let i = smokePuffs.length - 1; i >= 0; i--) {
+      const sp = smokePuffs[i];
+      sp.life += dt;
+      if (sp.life >= sp.maxLife) {
+        worldGroup.remove(sp.mesh);
+        smokePuffs.splice(i, 1);
+      } else {
+        sp.mesh.position.x += sp.vx * dt;
+        sp.mesh.position.y += sp.vy * dt;
+        sp.mesh.position.z += sp.vz * dt;
+        const p = sp.life / sp.maxLife;
+        sp.mesh.scale.setScalar(0.55 + p * 1.15);
+        sp.mesh.rotation.y += dt * 0.6;
+      }
+    }
+
+    // Update floating projected DOM popups
+    for (let i = floatingPopups.length - 1; i >= 0; i--) {
+      const fp = floatingPopups[i];
+      fp.life += dt;
+      if (fp.life >= fp.maxLife) {
+        fp.el.remove();
+        floatingPopups.splice(i, 1);
+      } else {
+        fp.pos.y += fp.vy * dt;
+        projVec.copy(fp.pos).project(camera);
+        if (projVec.z > 1) {
+          fp.el.style.opacity = '0';
+          continue;
+        }
+        const sx = (projVec.x * 0.5 + 0.5) * window.innerWidth;
+        const sy = (-projVec.y * 0.5 + 0.5) * window.innerHeight;
+        fp.el.style.left = sx + 'px';
+        fp.el.style.top = sy + 'px';
+        const alpha = 1 - Math.pow(fp.life / fp.maxLife, 1.8);
+        fp.el.style.opacity = alpha.toFixed(2);
+      }
+    }
+
+    // Camera keyboard pan & title orbit
+    if (!gameStarted) {
+      camState.goalTheta += dt * 0.14;
+      camState.goalPhi = 0.94;
+      camState.goalRadius = 29.5;
+    } else {
+      const panSpeed = 9.5 * dt;
+      const forward = new THREE.Vector3();
+      camera.getWorldDirection(forward);
+      forward.y = 0;
+      forward.normalize();
+      const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+      if (keys.KeyW || keys.ArrowUp) camState.goalTarget.addScaledVector(forward, panSpeed);
+      if (keys.KeyS || keys.ArrowDown) camState.goalTarget.addScaledVector(forward, -panSpeed);
+      if (keys.KeyD || keys.ArrowRight) camState.goalTarget.addScaledVector(right, panSpeed);
+      if (keys.KeyA || keys.ArrowLeft) camState.goalTarget.addScaledVector(right, -panSpeed);
+      if (keys.KeyQ) camState.goalTheta -= dt * 1.4;
+      if (keys.KeyE) camState.goalTheta += dt * 1.4;
+      camState.goalTarget.x = Math.max(-11, Math.min(11, camState.goalTarget.x));
+      camState.goalTarget.z = Math.max(-13, Math.min(13, camState.goalTarget.z));
+    }
+
+    // Smoothly interpolate camera spherical coordinates
+    const lerpK = 1 - Math.exp(-8.5 * dt);
+    camState.theta += (camState.goalTheta - camState.theta) * lerpK;
+    camState.phi += (camState.goalPhi - camState.phi) * lerpK;
+    camState.radius += (camState.goalRadius - camState.radius) * lerpK;
+    camState.target.lerp(camState.goalTarget, lerpK);
+
+    let sx = 0, sy = 0;
+    if (screenShake > 0) {
+      screenShake = Math.max(0, screenShake - dt * 1.6);
+      sx = (Math.random() - 0.5) * screenShake;
+      sy = (Math.random() - 0.5) * screenShake;
+    }
+
+    camera.position.set(
+      camState.target.x + camState.radius * Math.sin(camState.phi) * Math.sin(camState.theta) + sx,
+      camState.target.y + camState.radius * Math.cos(camState.phi) + sy,
+      camState.target.z + camState.radius * Math.sin(camState.phi) * Math.cos(camState.theta)
+    );
+    camera.lookAt(camState.target);
+
+    // Periodic HUD refresh
+    hudTimer += dt;
+    if (hudTimer >= 0.16) {
+      hudTimer = 0;
+      if (gameStarted) updateHUD();
+    }
+
+    renderer.render(scene, camera);
+  }
+
+  requestAnimationFrame(animate);
+})();

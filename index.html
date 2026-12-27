@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Tycoon of Ores — 3D Mining Tycoon</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <!-- Crisp projected floating value popups -->
+  <div id="popup-layer" aria-hidden="true"></div>
+
+  <!-- Hover tooltip for 3D pads / quarry core -->
+  <div id="world-tooltip" class="hidden" aria-hidden="true">
+    <div id="tt-title" class="tt-title"></div>
+    <div id="tt-desc" class="tt-desc"></div>
+    <div id="tt-cost" class="tt-cost"></div>
+  </div>
+
+  <!-- Toast notifications -->
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- Title Overlay (floats over the live 3D island) -->
+  <section id="title-screen" class="title-screen">
+    <div class="title-card">
+      <div class="title-badge">3D MINING EMPIRE</div>
+      <h1 class="game-title">TYCOON <span>OF ORES</span></h1>
+      <p class="title-sub">Mine rare veins, chain glowing processors, and build a sky-island ore factory.</p>
+      <div class="title-actions">
+        <button id="btn-play" class="btn-primary">
+          <span class="btn-icon">⛏</span>
+          <span id="btn-play-label">PLAY</span>
+        </button>
+      </div>
+      <div class="title-controls">
+        <span>Click quarry to mine</span>
+        <span>•</span>
+        <span>Click glowing pads to build</span>
+        <span>•</span>
+        <span>Drag to orbit · Scroll to zoom</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Active HUD -->
+  <div id="hud" class="hud hidden">
+    <!-- Top Left Stats -->
+    <div class="hud-top-left">
+      <div class="stat-card cash-card">
+        <div class="stat-label">CASH</div>
+        <div class="stat-value" id="stat-cash">$0</div>
+        <div class="stat-rate" id="stat-rate">+$0/s</div>
+      </div>
+      <div class="mini-stats">
+        <div class="mini-pill">
+          <span class="pill-dot ore-dot"></span>
+          <span id="stat-ores">0</span> ores
+        </div>
+        <div class="mini-pill prestige-pill" id="prestige-pill">
+          <span>★</span> <span id="stat-mult">×1</span>
+        </div>
+        <div class="mini-pill" id="combo-pill" style="display:none">
+          <span>🔥</span> <span id="stat-combo">×1.0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Right Utility Controls -->
+    <div class="hud-top-right">
+      <div class="cam-group" role="group" aria-label="Camera views">
+        <button class="cam-btn active" data-cam="overview" title="Overview (1)">Island</button>
+        <button class="cam-btn" data-cam="quarry" title="Quarry (2)">Quarry</button>
+        <button class="cam-btn" data-cam="belt" title="Factory Belt (3)">Belt</button>
+        <button class="cam-btn" data-cam="furnace" title="Smelter Core (4)">Furnace</button>
+      </div>
+      <div class="util-group">
+        <button id="btn-rebirth" class="util-btn rebirth-btn" title="Rebirth / Ascension">
+          ★ <span id="rebirth-btn-label">Rebirth</span>
+        </button>
+        <button id="btn-sound" class="util-btn icon-btn" title="Toggle Sound" aria-label="Toggle sound">🔊</button>
+        <button id="btn-reset" class="util-btn icon-btn" title="Reset Save" aria-label="Reset save">↺</button>
+      </div>
+    </div>
+
+    <!-- First-run hint pill -->
+    <div id="hint-pill" class="hint-pill">
+      Click the glowing <strong>Quarry Crystal</strong> to mine · Click green pads to build machines · <strong>Drag</strong> to orbit
+    </div>
+
+    <!-- Compact Mine Button + Bottom Dock -->
+    <div class="hud-bottom">
+      <div class="dock-shell">
+        <div class="dock-header">
+          <div class="dock-tabs" role="tablist">
+            <button class="dock-tab active" data-tab="drills" role="tab">Drills <span class="tab-badge" id="badge-drills"></span></button>
+            <button class="dock-tab" data-tab="processors" role="tab">Processors <span class="tab-badge" id="badge-processors"></span></button>
+            <button class="dock-tab" data-tab="upgrades" role="tab">Upgrades <span class="tab-badge" id="badge-upgrades"></span></button>
+          </div>
+          <div class="dock-right-actions">
+            <button id="btn-mine-quick" class="mine-quick-btn" title="Strike Quarry (Space)">
+              ⛏ MINE <span id="mine-power-tag">+$5</span>
+            </button>
+            <button id="btn-dock-toggle" class="dock-toggle" title="Collapse/Expand">▾</button>
+          </div>
+        </div>
+        <div id="dock-cards" class="dock-cards"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rebirth Confirmation Modal -->
+  <div id="rebirth-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="rebirth-title">
+    <div class="modal-card">
+      <div class="modal-badge">ASCENSION CORE</div>
+      <h2 id="rebirth-title">REBIRTH FACTORY</h2>
+      <p class="modal-desc">
+        Reset your machines and cash to earn permanent <strong>Prestige Stars</strong> that multiply every ore's value forever!
+      </p>
+      <div class="rebirth-stats">
+        <div class="rb-row"><span>Lifetime Earnings</span><strong id="rb-lifetime">$0</strong></div>
+        <div class="rb-row"><span>Goal for next Rebirth</span><strong id="rb-goal">$25,000</strong></div>
+        <div class="rb-row"><span>Current Multiplier</span><strong id="rb-cur-mult">×1</strong></div>
+        <div class="rb-row highlight"><span>After Rebirth</span><strong id="rb-next-mult">×2</strong></div>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-rb-cancel" class="btn-secondary">Cancel</button>
+        <button id="btn-rb-confirm" class="btn-primary">★ REBIRTH NOW</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="reset-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-badge danger">DANGER ZONE</div>
+      <h2>Reset All Progress?</h2>
+      <p class="modal-desc">This clears your cash, drills, processors, upgrades, and prestige stars from local storage.</p>
+      <div class="modal-actions">
+        <button id="btn-reset-cancel" class="btn-secondary">Keep Playing</button>
+        <button id="btn-reset-confirm" class="btn-danger">Reset Everything</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="three.min.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
