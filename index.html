@@ -54,8 +54,13 @@
 
   <!-- Active HUD -->
   <div id="hud" class="hud hidden">
-    <!-- Top Left: Equipped Pickaxe + Ore Inventory -->
+    <!-- Top Left: Cash + Equipped Pickaxe + Ore Inventory -->
     <div class="hud-top-left">
+      <div class="cash-pill-card">
+        <div class="cash-label">WALLET</div>
+        <div class="cash-value" id="stat-cash">$0</div>
+      </div>
+
       <div class="pick-card" id="pick-card">
         <div class="pick-swatch" id="pick-swatch"></div>
         <div class="pick-meta">
@@ -81,6 +86,9 @@
         <button class="view-btn" data-view="orbit" title="Map Overview (V)">Overview</button>
       </div>
       <div class="util-group">
+        <button id="btn-sell-open" class="util-btn sell-btn" title="Sell Ores to Villager (X)">
+          💰 Sell
+        </button>
         <button id="btn-craft-open" class="util-btn craft-btn" title="Open Crafting Bench (C)">
           ⚒ Craft <span id="craft-ready-dot" class="craft-dot hidden"></span>
         </button>
@@ -93,7 +101,7 @@
 
     <!-- Hint pill -->
     <div id="hint-pill" class="hint-pill">
-      Mine <strong>Stone</strong> with your Wooden Pickaxe · Press <strong>E / Click</strong> the center <strong>Crafting Bench</strong> to upgrade! · <strong>H</strong> Home
+      Mine <strong>Stone</strong> · Sell ores to the <strong>Villager (X / E)</strong> · Upgrade at the <strong>Crafting Bench (C / E)</strong> · <strong>H</strong> Home
     </div>
 
     <!-- Quick Bottom Action Bar -->
@@ -106,9 +114,30 @@
         <span class="qb-tip"><strong>Click / F</strong> Swing</span>
         <span class="qb-sep">·</span>
         <span class="qb-tip"><strong>V</strong> View</span>
-        <span class="qb-sep">·</span>
-        <span class="qb-tip"><strong>L</strong> Mouse Look</span>
+        <button id="btn-sell-quick" class="sell-quick-btn">💰 VILLAGER (X)</button>
         <button id="btn-craft-quick" class="craft-quick-btn">⚒ CRAFT BENCH (C)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Villager Ore Shop Modal -->
+  <div id="sell-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="sell-title">
+    <div class="modal-card sell-modal-card">
+      <div class="craft-header">
+        <div>
+          <div class="modal-badge emerald">ORE TRADER · VILLAGER</div>
+          <h2 id="sell-title">Sell Your Ores</h2>
+          <p class="modal-desc">"Hrmm! Trade your mined ores for cash to upgrade your pickaxe at the Crafting Bench."</p>
+        </div>
+        <button id="btn-sell-close" class="close-btn" aria-label="Close villager shop">✕</button>
+      </div>
+      <div class="sell-wallet-bar">
+        <span>Your Cash</span>
+        <strong id="sell-wallet">$0</strong>
+      </div>
+      <div id="sell-list" class="sell-list"></div>
+      <div class="sell-footer">
+        <button id="btn-sell-all" class="btn-emerald">SELL ALL ORES (+$0)</button>
       </div>
     </div>
   </div>
@@ -120,7 +149,7 @@
         <div>
           <div class="modal-badge">CRAFTING BENCH</div>
           <h2 id="craft-title">Upgrade Your Pickaxe</h2>
-          <p class="modal-desc">Craft stronger pickaxes from surface ores to break rarer tiers — all the way to <strong>Rainbow Ruby</strong>.</p>
+          <p class="modal-desc">Each pickaxe requires <strong>10 ores of its rarity</strong> plus cash from the Villager trader.</p>
         </div>
         <button id="btn-craft-close" class="close-btn" aria-label="Close crafting bench">✕</button>
       </div>

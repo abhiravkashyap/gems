@@ -14,16 +14,17 @@
   const SAVE_KEY = 'stickman_ores_v2';
   const WORLD_HALF = 68; // 136x136 flat Minecraft-style world (large & crash-safe)
 
-  // Spawn counts & respawn timers scale steeply by rarity!
+  // Spawn counts, respawn timers, and exact Villager selling prices
   const ORES = [
     {
       id: 'stone',
       name: 'Stone',
       rarity: 'COMMON',
       tier: 0,
-      color: 0x9ca3af,
-      hex: '#9ca3af',
-      emissive: 0x20242c,
+      sellPrice: 100,
+      color: 0xd0d6de, // light grey
+      hex: '#d0d6de',
+      emissive: 0x353b44,
       count: 24,
       baseHp: 2,
       respawn: 4.0,
@@ -35,6 +36,7 @@
       name: 'Copper',
       rarity: 'UNCOMMON',
       tier: 1,
+      sellPrice: 500,
       color: 0xd97736,
       hex: '#d97736',
       emissive: 0x4a2008,
@@ -49,9 +51,10 @@
       name: 'Iron',
       rarity: 'RARE',
       tier: 2,
-      color: 0xdbe4ee,
-      hex: '#dbe4ee',
-      emissive: 0x2d3a4b,
+      sellPrice: 1000,
+      color: 0xe6bfa0, // classic peach-grey raw iron tone
+      hex: '#e6bfa0',
+      emissive: 0x4d3420,
       count: 8,
       baseHp: 3,
       respawn: 10.0,
@@ -63,6 +66,7 @@
       name: 'Gold',
       rarity: 'EPIC',
       tier: 3,
+      sellPrice: 2500,
       color: 0xfacc15,
       hex: '#facc15',
       emissive: 0x6b4a00,
@@ -77,6 +81,7 @@
       name: 'Diamond',
       rarity: 'LEGENDARY',
       tier: 4,
+      sellPrice: 5000,
       color: 0x38bdf8,
       hex: '#38bdf8',
       emissive: 0x0b4b75,
@@ -91,6 +96,7 @@
       name: 'Ruby',
       rarity: 'RAINBOW',
       tier: 5,
+      sellPrice: 15000,
       rainbow: true,
       color: 0xff4fd8,
       hex: '#ff4fd8',
@@ -103,78 +109,84 @@
     }
   ];
 
-  // Starter Wooden Pickaxe -> craft each tier up to Rainbow Ruby Pickaxe!
+  // Upgrade formula: 10 ore of the pickaxe's own rarity + cash!
   const PICKAXES = [
     {
       id: 'wood',
       name: 'Wooden Pickaxe',
       power: 1,
-      maxOreTier: 0, // Stone only
+      maxOreTier: 0,
       bonusDrop: 0,
       color: 0xa46b39,
       emissive: 0x2a1808,
       hex: '#a46b39',
       cost: {},
+      cashCost: 0,
       unlocksLabel: 'Stone'
     },
     {
       id: 'stone',
       name: 'Stone Pickaxe',
       power: 1.5,
-      maxOreTier: 1, // + Copper
+      maxOreTier: 1,
       bonusDrop: 0,
-      color: 0x9ca3af,
-      emissive: 0x22262e,
-      hex: '#9ca3af',
-      cost: { stone: 8 },
+      color: 0xd0d6de,
+      emissive: 0x353b44,
+      hex: '#d0d6de',
+      cost: { stone: 10 },
+      cashCost: 800,
       unlocksLabel: 'Stone, Copper'
     },
     {
       id: 'copper',
       name: 'Copper Pickaxe',
       power: 2,
-      maxOreTier: 2, // + Iron
+      maxOreTier: 2,
       bonusDrop: 0.25,
       color: 0xd97736,
       emissive: 0x5c260a,
       hex: '#d97736',
-      cost: { stone: 10, copper: 6 },
+      cost: { copper: 10 },
+      cashCost: 4000,
       unlocksLabel: 'Up to Iron'
     },
     {
       id: 'iron',
       name: 'Iron Pickaxe',
       power: 2.5,
-      maxOreTier: 3, // + Gold
+      maxOreTier: 3,
       bonusDrop: 0.4,
-      color: 0xe2e8f0,
-      emissive: 0x334155,
-      hex: '#e2e8f0',
-      cost: { copper: 10, iron: 6 },
+      color: 0xe6bfa0,
+      emissive: 0x4d3420,
+      hex: '#e6bfa0',
+      cost: { iron: 10 },
+      cashCost: 9000,
       unlocksLabel: 'Up to Gold'
     },
     {
       id: 'gold',
       name: 'Gold Pickaxe',
       power: 3,
-      maxOreTier: 4, // + Diamond
+      maxOreTier: 4,
       bonusDrop: 0.65,
       color: 0xfacc15,
       emissive: 0x854d0e,
       hex: '#facc15',
-      cost: { iron: 10, gold: 6 },
+      cost: { gold: 10 },
+      cashCost: 20000,
       unlocksLabel: 'Up to Diamond'
     },
     {
       id: 'diamond',
       name: 'Diamond Pickaxe',
       power: 3.5,
-      maxOreTier: 5, // + RAINBOW RUBY!
+      maxOreTier: 5,
       bonusDrop: 0.85,
       color: 0x38bdf8,
       emissive: 0x0369a1,
       hex: '#38bdf8',
-      cost: { gold: 8, diamond: 5 },
+      cost: { diamond: 10 },
+      cashCost: 45000,
       unlocksLabel: 'All + Rainbow Ruby!'
     },
     {
@@ -187,7 +199,8 @@
       color: 0xff4fd8,
       emissive: 0x990066,
       hex: '#ff4fd8',
-      cost: { diamond: 6, ruby: 4 },
+      cost: { ruby: 10 },
+      cashCost: 120000,
       unlocksLabel: 'Master · +2x Drops!'
     }
   ];
@@ -199,6 +212,7 @@
     const inv = {};
     ORES.forEach(o => { inv[o.id] = 0; });
     return {
+      cash: 0,
       inv,
       unlockedPickaxes: ['wood'],
       equippedPickaxe: 'wood',
@@ -211,11 +225,16 @@
   let state = loadState();
   let gameStarted = false;
   let craftOpen = false;
+  let sellOpen = false;
   let viewMode = 'fps'; // 'fps' | 'tps' | 'orbit'
   let isPointerLocked = false;
   let combo = 1.0;
   let comboTimer = 0;
   let screenShake = 0;
+
+  function formatMoney(n) {
+    return '$' + Math.floor(n).toLocaleString();
+  }
 
   function loadState() {
     const base = defaultState();
@@ -224,6 +243,7 @@
       if (!raw) return base;
       const p = JSON.parse(raw);
       if (!p || typeof p !== 'object') return base;
+      base.cash = Math.max(0, Math.floor(Number(p.cash) || 0));
       ORES.forEach(o => {
         if (p.inv && typeof p.inv[o.id] === 'number') base.inv[o.id] = Math.max(0, Math.floor(p.inv[o.id]));
       });
@@ -258,10 +278,15 @@
   }
 
   function canAffordRecipe(pick) {
+    if ((state.cash || 0) < (pick.cashCost || 0)) return false;
     for (const [oreId, need] of Object.entries(pick.cost)) {
       if ((state.inv[oreId] || 0) < need) return false;
     }
     return true;
+  }
+
+  function hasAnyModalOpen() {
+    return craftOpen || sellOpen;
   }
 
   function hasCraftableUpgrade() {
@@ -324,6 +349,15 @@
     });
   };
   const sfxBench = () => playTone(310, 0.09, 'triangle', 0.065, 420);
+  const sfxVillager = () => {
+    playTone(175, 0.14, 'sawtooth', 0.032, 165);
+    setTimeout(() => playTone(155, 0.16, 'sawtooth', 0.028, 145), 90);
+  };
+  const sfxSellCash = () => {
+    playTone(587.33, 0.12, 'triangle', 0.085);
+    setTimeout(() => playTone(783.99, 0.16, 'triangle', 0.085), 55);
+    setTimeout(() => playTone(1046.5, 0.22, 'sine', 0.08), 115);
+  };
 
   // =========================================================================
   // 4. THREE.JS SCENE & LIGHTING
@@ -612,13 +646,122 @@
   interactables.push(benchSign);
 
   // -------------------------------------------------------------------------
-  // Random Minecraft-Style Trees & Instanced Vegetation
+  // Minecraft-Style Selling Villager NPC right beside the Crafting Bench!
   // -------------------------------------------------------------------------
-  const placedPoints = [{ x: 0, z: 0 }]; // Keep center bench clearing open!
+  const VILLAGER_POS = { x: 4.3, z: 0.2 };
+  const villagerGroup = new THREE.Group();
+  villagerGroup.position.set(VILLAGER_POS.x, 0, VILLAGER_POS.z);
+  worldGroup.add(villagerGroup);
+
+  // Emerald trading stall pad
+  const stallPad = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.6, 0.09, 10), padMat);
+  stallPad.position.y = 0.045;
+  stallPad.receiveShadow = true;
+  villagerGroup.add(stallPad);
+
+  const vRingMat = new THREE.MeshBasicMaterial({ color: 0x22d37b, side: THREE.DoubleSide, transparent: true, opacity: 0.65 });
+  const vRing = new THREE.Mesh(new THREE.RingGeometry(1.22, 1.44, 24), vRingMat);
+  vRing.rotation.x = -Math.PI / 2;
+  vRing.position.y = 0.1;
+  villagerGroup.add(vRing);
+
+  // Iconic blocky Minecraft Villager body
+  const vBody = new THREE.Group();
+  villagerGroup.add(vBody);
+
+  const vRobeMat = new THREE.MeshStandardMaterial({ color: 0x7c4a26, roughness: 0.9 });
+  const vTrimMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.85 });
+  const vSkinMat = new THREE.MeshStandardMaterial({ color: 0xc8956e, roughness: 0.85 });
+  const vBrowMat = new THREE.MeshStandardMaterial({ color: 0x4b2e19, roughness: 0.9 });
+  const vEyeMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
+
+  // Robe lower + torso
+  const vRobe = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.24, 0.44), vRobeMat);
+  vRobe.position.y = 0.68;
+  vRobe.castShadow = true;
+  vRobe.userData = { interactType: 'villager' };
+  vBody.add(vRobe);
+  interactables.push(vRobe);
+
+  // Green emerald apron belt
+  const vBelt = new THREE.Mesh(new THREE.BoxGeometry(0.71, 0.18, 0.47), vTrimMat);
+  vBelt.position.y = 0.72;
+  vBody.add(vBelt);
+
+  // Folded blocky villager arms!
+  const vArms = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.28, 0.3), vRobeMat);
+  vArms.position.set(0, 1.0, 0.26);
+  vArms.rotation.x = -0.22;
+  vArms.castShadow = true;
+  vBody.add(vArms);
+
+  // Emerald gem pouch accent on belt
+  const vEmerald = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), new THREE.MeshBasicMaterial({ color: 0x34e892 }));
+  vEmerald.position.set(0.24, 0.76, 0.26);
+  vBody.add(vEmerald);
+
+  // Tall blocky villager head + unibrow + emerald eyes + iconic big nose!
+  const vHead = new THREE.Group();
+  vHead.position.y = 1.62;
+  const vSkull = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.68, 0.56), vSkinMat);
+  vSkull.castShadow = true;
+  vSkull.userData = { interactType: 'villager' };
+  vHead.add(vSkull);
+  interactables.push(vSkull);
+
+  const vNose = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.3, 0.22), vSkinMat);
+  vNose.position.set(0, -0.1, 0.36);
+  vNose.castShadow = true;
+  vHead.add(vNose);
+
+  const vBrow = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.08, 0.06), vBrowMat);
+  vBrow.position.set(0, 0.1, 0.29);
+  vHead.add(vBrow);
+
+  [-0.14, 0.14].forEach(ex => {
+    const eyeWhite = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.09, 0.05), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    eyeWhite.position.set(ex, 0.02, 0.27);
+    const pupil = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.08, 0.06), vEyeMat);
+    pupil.position.set(ex, 0.02, 0.28);
+    vHead.add(eyeWhite, pupil);
+  });
+
+  // Little farmer/trader straw hat band
+  const vHat = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.12, 0.62), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.85 }));
+  vHat.position.y = 0.32;
+  vHead.add(vHat);
+
+  vBody.add(vHead);
+
+  // Floating sign above villager
+  const vCanvas = document.createElement('canvas');
+  vCanvas.width = 300;
+  vCanvas.height = 84;
+  const vctx = vCanvas.getContext('2d');
+  vctx.fillStyle = 'rgba(10, 28, 20, 0.9)';
+  roundRect(vctx, 8, 8, 284, 68, 22);
+  vctx.fill();
+  vctx.strokeStyle = '#2be589';
+  vctx.lineWidth = 5;
+  vctx.stroke();
+  vctx.fillStyle = '#86efac';
+  vctx.font = '900 30px Segoe UI, sans-serif';
+  vctx.textAlign = 'center';
+  vctx.fillText('💰 ORE TRADER', 150, 52);
+  const vSign = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(vCanvas), transparent: true }));
+  vSign.scale.set(2.9, 0.82, 1);
+  vSign.position.set(0, 2.7, 0);
+  vSign.userData = { interactType: 'villager' };
+  villagerGroup.add(vSign);
+  interactables.push(vSign);
+
+  // Keep tree & ore spawns clear of the villager too
+  const placedPoints = [{ x: 0, z: 0 }, { x: VILLAGER_POS.x, z: VILLAGER_POS.z }];
 
   function canPlace(x, z, minDist, allowNearBench) {
-    const centerClear = allowNearBench ? 5.2 : 6.4;
+    const centerClear = allowNearBench ? 5.8 : 7.6;
     if (Math.hypot(x, z) < centerClear) return false;
+    if (Math.hypot(x - VILLAGER_POS.x, z - VILLAGER_POS.z) < 3.6) return false;
     for (const pt of placedPoints) {
       if (Math.hypot(x - pt.x, z - pt.z) < minDist) return false;
     }
@@ -1192,6 +1335,8 @@
 
   function openCraftModal() {
     if (isPointerLocked && document.exitPointerLock) document.exitPointerLock();
+    sellOpen = false;
+    document.getElementById('sell-modal').classList.add('hidden');
     craftOpen = true;
     crosshairWrap.classList.add('hidden');
     sfxBench();
@@ -1202,7 +1347,64 @@
   function closeCraftModal() {
     craftOpen = false;
     document.getElementById('craft-modal').classList.add('hidden');
-    if (gameStarted && viewMode !== 'orbit') crosshairWrap.classList.remove('hidden');
+    if (gameStarted && viewMode !== 'orbit' && !sellOpen) crosshairWrap.classList.remove('hidden');
+  }
+
+  function openSellModal() {
+    if (isPointerLocked && document.exitPointerLock) document.exitPointerLock();
+    craftOpen = false;
+    document.getElementById('craft-modal').classList.add('hidden');
+    sellOpen = true;
+    crosshairWrap.classList.add('hidden');
+    sfxVillager();
+    renderSellModal();
+    document.getElementById('sell-modal').classList.remove('hidden');
+  }
+
+  function closeSellModal() {
+    sellOpen = false;
+    document.getElementById('sell-modal').classList.add('hidden');
+    if (gameStarted && viewMode !== 'orbit' && !craftOpen) crosshairWrap.classList.remove('hidden');
+  }
+
+  function sellOre(oreId, qty) {
+    const ore = ORES.find(o => o.id === oreId);
+    if (!ore) return;
+    const have = state.inv[oreId] || 0;
+    const amount = qty === 'all' ? have : Math.min(have, qty);
+    if (amount <= 0) return;
+
+    const earned = amount * ore.sellPrice;
+    state.inv[oreId] -= amount;
+    state.cash += earned;
+    sfxSellCash();
+    spawnPopup(new THREE.Vector3(VILLAGER_POS.x, 2.5, VILLAGER_POS.z), `+${formatMoney(earned)}`, 'big', '#6ee7b7');
+    spawnParticles(new THREE.Vector3(VILLAGER_POS.x, 1.5, VILLAGER_POS.z), 0x34e892, 12, 3.2);
+    updateHUD();
+    renderSellModal();
+    saveState();
+  }
+
+  function sellAllOres() {
+    let total = 0;
+    let soldAny = false;
+    ORES.forEach(o => {
+      const cnt = state.inv[o.id] || 0;
+      if (cnt > 0) {
+        total += cnt * o.sellPrice;
+        state.inv[o.id] = 0;
+        soldAny = true;
+      }
+    });
+    if (!soldAny) return;
+    state.cash += total;
+    sfxSellCash();
+    spawnPopup(new THREE.Vector3(VILLAGER_POS.x, 2.6, VILLAGER_POS.z), `SOLD! +${formatMoney(total)}`, 'big', '#6ee7b7');
+    spawnParticles(new THREE.Vector3(VILLAGER_POS.x, 1.5, VILLAGER_POS.z), 0x34e892, 22, 4.4);
+    showToast(`💰 Villager bought all ores for ${formatMoney(total)}!`);
+    updateHUD();
+    renderSellModal();
+    saveState();
   }
 
   function craftOrEquipPickaxe(pickId) {
@@ -1215,6 +1417,7 @@
       showToast(`Equipped ${pick.name}!`);
     } else {
       if (!canAffordRecipe(pick)) return;
+      state.cash -= (pick.cashCost || 0);
       for (const [oreId, need] of Object.entries(pick.cost)) {
         state.inv[oreId] -= need;
       }
@@ -1240,8 +1443,9 @@
     syncPickaxeVisual();
     document.getElementById('reset-modal').classList.add('hidden');
     closeCraftModal();
+    closeSellModal();
     updateHUD();
-    showToast('Reset back to starter Wooden Pickaxe.');
+    showToast('Reset back to starter Wooden Pickaxe and $0.');
   }
 
   // =========================================================================
@@ -1286,6 +1490,7 @@
 
   function updateHUD() {
     const pk = getEquippedPickaxe();
+    document.getElementById('stat-cash').textContent = formatMoney(state.cash);
     elPickName.textContent = pk.name;
     elPickUnlocks.textContent = `Mines: ${pk.unlocksLabel}`;
     elPickSwatch.className = 'pick-swatch' + (pk.rainbow ? ' rainbow-bg' : '');
@@ -1302,6 +1507,41 @@
       elComboPill.style.display = 'none';
     }
     elCraftDot.classList.toggle('hidden', !hasCraftableUpgrade());
+  }
+
+  function renderSellModal() {
+    document.getElementById('sell-wallet').textContent = formatMoney(state.cash);
+    const list = document.getElementById('sell-list');
+    list.innerHTML = '';
+    let grandTotal = 0;
+
+    ORES.forEach(o => {
+      const cnt = state.inv[o.id] || 0;
+      const lineTotal = cnt * o.sellPrice;
+      grandTotal += lineTotal;
+
+      const row = document.createElement('div');
+      row.className = 'sell-row';
+      row.innerHTML = `
+        <span class="inv-dot${o.rainbow ? ' rainbow-bg' : ''}" style="width:16px;height:16px;border-radius:5px;${o.rainbow ? '' : 'background:' + o.hex}"></span>
+        <div class="sell-info">
+          <div class="sell-name">${o.name} <span style="font-size:10px;color:#ffd166">[${o.rarity}]</span></div>
+          <div class="sell-meta">${formatMoney(o.sellPrice)} each · Owned: <strong>${cnt}</strong> (${formatMoney(lineTotal)})</div>
+        </div>
+        <div class="sell-actions">
+          <button class="mini-sell-btn alt" ${cnt < 1 ? 'disabled' : ''}>Sell 1</button>
+          <button class="mini-sell-btn" ${cnt < 1 ? 'disabled' : ''}>Sell All</button>
+        </div>
+      `;
+      const btns = row.querySelectorAll('button');
+      btns[0].addEventListener('click', () => sellOre(o.id, 1));
+      btns[1].addEventListener('click', () => sellOre(o.id, 'all'));
+      list.appendChild(row);
+    });
+
+    const sellAllBtn = document.getElementById('btn-sell-all');
+    sellAllBtn.textContent = `SELL ALL ORES (+${formatMoney(grandTotal)})`;
+    sellAllBtn.disabled = grandTotal <= 0;
   }
 
   function renderCraftModal() {
@@ -1325,7 +1565,7 @@
       card.className = 'recipe-card' + (equipped ? ' equipped' : (owned ? ' owned' : (canCraft ? ' craftable' : '')));
 
       const costEntries = Object.entries(pk.cost);
-      const costHtml = costEntries.length === 0
+      let costHtml = costEntries.length === 0
         ? '<span class="cost-chip ok">STARTER FREE</span>'
         : costEntries.map(([oid, need]) => {
             const o = ORES.find(x => x.id === oid);
@@ -1333,6 +1573,10 @@
             const ok = have >= need;
             return `<span class="cost-chip${ok ? ' ok' : ''}"><span class="inv-dot${o.rainbow ? ' rainbow-bg' : ''}" style="${o.rainbow ? '' : 'background:' + o.hex}"></span>${o.name} ${have}/${need}</span>`;
           }).join('');
+      if (pk.cashCost > 0) {
+        const cashOk = (state.cash || 0) >= pk.cashCost;
+        costHtml += `<span class="cost-chip cash-chip${cashOk ? ' ok' : ''}">💰 ${formatMoney(pk.cashCost)}</span>`;
+      }
 
       card.innerHTML = `
         <div class="recipe-top">
@@ -1379,7 +1623,7 @@
       btn.classList.toggle('active', btn.dataset.view === mode);
     });
     const isOrbit = mode === 'orbit';
-    crosshairWrap.classList.toggle('hidden', isOrbit || !gameStarted || craftOpen);
+    crosshairWrap.classList.toggle('hidden', isOrbit || !gameStarted || hasAnyModalOpen());
     camera.fov = isOrbit ? 46 : (mode === 'tps' ? 56 : 64);
     camera.updateProjectionMatrix();
     if (isOrbit && isPointerLocked && document.exitPointerLock) document.exitPointerLock();
@@ -1424,6 +1668,8 @@
     const d = hit.userData;
     if (d.interactType === 'bench') {
       openCraftModal();
+    } else if (d.interactType === 'villager') {
+      openSellModal();
     } else if (d.interactType === 'ore') {
       const node = oreNodes[d.oreIdx];
       if (node && node.respawnTimer <= 0) {
@@ -1438,6 +1684,9 @@
     const d = hit.userData;
     if (d.interactType === 'bench') {
       return { text: '⚒ Crafting Bench — Click or Press [E]', locked: false };
+    }
+    if (d.interactType === 'villager') {
+      return { text: '💰 Ore Trader Villager — Click or Press [E]', locked: false };
     }
     if (d.interactType === 'ore') {
       const node = oreNodes[d.oreIdx];
@@ -1454,7 +1703,7 @@
   }
 
   function togglePointerLock() {
-    if (craftOpen) return;
+    if (hasAnyModalOpen()) return;
     if (viewMode === 'orbit') setViewMode('fps');
     if (document.pointerLockElement === canvas) {
       if (document.exitPointerLock) document.exitPointerLock();
@@ -1474,7 +1723,7 @@
   });
 
   canvas.addEventListener('pointerdown', e => {
-    if (!gameStarted || craftOpen) return;
+    if (!gameStarted || hasAnyModalOpen()) return;
     if (isPointerLocked) {
       if (e.button === 0) handleAction(getCrosshairHit());
       return;
@@ -1487,7 +1736,7 @@
   });
 
   canvas.addEventListener('pointermove', e => {
-    if (!gameStarted || craftOpen) return;
+    if (!gameStarted || hasAnyModalOpen()) return;
     if (isPointerLocked && viewMode !== 'orbit') {
       player.yaw -= e.movementX * 0.0026;
       player.pitch = Math.max(-1.22, Math.min(1.08, player.pitch - e.movementY * 0.0024));
@@ -1530,6 +1779,11 @@
         document.getElementById('tt-desc').textContent = 'Craft & upgrade your pickaxe';
         document.getElementById('tt-cost').textContent = 'Click to open';
         document.getElementById('tt-cost').className = 'tt-cost';
+      } else if (d.interactType === 'villager') {
+        document.getElementById('tt-title').textContent = '💰 Ore Trader Villager';
+        document.getElementById('tt-desc').textContent = 'Sell mined ores for cash';
+        document.getElementById('tt-cost').textContent = 'Click to trade';
+        document.getElementById('tt-cost').className = 'tt-cost';
       } else if (d.interactType === 'ore') {
         const node = oreNodes[d.oreIdx];
         const req = requiredPickaxeForOre(node.ore);
@@ -1549,7 +1803,7 @@
   });
 
   canvas.addEventListener('pointerup', e => {
-    if (!gameStarted || isPointerLocked || craftOpen) return;
+    if (!gameStarted || isPointerLocked || hasAnyModalOpen()) return;
     isDragging = false;
     try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
     if (dragDistance < 8 && e.button === 0) {
@@ -1560,7 +1814,7 @@
 
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   canvas.addEventListener('wheel', e => {
-    if (!gameStarted || craftOpen) return;
+    if (!gameStarted || hasAnyModalOpen()) return;
     e.preventDefault();
     camState.goalRadius = Math.max(10, Math.min(88, camState.goalRadius + e.deltaY * 0.025));
   }, { passive: false });
@@ -1576,8 +1830,9 @@
   window.addEventListener('keydown', e => {
     keys[e.code] = true;
     if (!gameStarted) return;
-    if (e.code === 'Escape' && craftOpen) {
+    if (e.code === 'Escape' && hasAnyModalOpen()) {
       closeCraftModal();
+      closeSellModal();
       return;
     }
     if (e.code === 'KeyC') {
@@ -1585,7 +1840,12 @@
       else openCraftModal();
       return;
     }
-    if (craftOpen) return;
+    if (e.code === 'KeyX') {
+      if (sellOpen) closeSellModal();
+      else openSellModal();
+      return;
+    }
+    if (hasAnyModalOpen()) return;
 
     if (e.code === 'Space') {
       e.preventDefault();
@@ -1606,11 +1866,15 @@
     } else if (e.code === 'KeyF') {
       handleAction(getCrosshairHit());
     } else if (e.code === 'KeyE') {
-      if (Math.hypot(player.pos.x, player.pos.z) < 4.4) {
+      const hit = getCrosshairHit();
+      if (hit && hit.userData.interactType === 'villager') {
+        openSellModal();
+      } else if (hit && hit.userData.interactType === 'bench') {
         openCraftModal();
-      } else {
-        const hit = getCrosshairHit();
-        if (hit && hit.userData.interactType === 'bench') openCraftModal();
+      } else if (Math.hypot(player.pos.x - VILLAGER_POS.x, player.pos.z - VILLAGER_POS.z) < 3.6) {
+        openSellModal();
+      } else if (Math.hypot(player.pos.x, player.pos.z) < 4.2) {
+        openCraftModal();
       }
     }
   });
@@ -1643,6 +1907,10 @@
   document.getElementById('btn-craft-open').addEventListener('click', openCraftModal);
   document.getElementById('btn-craft-quick').addEventListener('click', openCraftModal);
   document.getElementById('btn-craft-close').addEventListener('click', closeCraftModal);
+  document.getElementById('btn-sell-open').addEventListener('click', openSellModal);
+  document.getElementById('btn-sell-quick').addEventListener('click', openSellModal);
+  document.getElementById('btn-sell-close').addEventListener('click', closeSellModal);
+  document.getElementById('btn-sell-all').addEventListener('click', sellAllOres);
   document.getElementById('btn-home').addEventListener('click', goHome);
   pointerLockBtn.addEventListener('click', togglePointerLock);
 
@@ -1758,9 +2026,18 @@
       }
     }
 
+    // Animate Villager NPC (gentle idle bob & faces player when close!)
+    vBody.position.y = Math.sin(elapsed * 2.1) * 0.035;
+    vRingMat.opacity = 0.45 + Math.sin(elapsed * 3.1) * 0.2;
+    const vdx = player.pos.x - VILLAGER_POS.x;
+    const vdz = player.pos.z - VILLAGER_POS.z;
+    if (Math.hypot(vdx, vdz) < 16) {
+      vBody.rotation.y = Math.atan2(vdx, vdz);
+    }
+
     // Player movement
     let moving = false;
-    if (gameStarted && !craftOpen && viewMode !== 'orbit') {
+    if (gameStarted && !hasAnyModalOpen() && viewMode !== 'orbit') {
       const moveSpeed = 7.8;
       let moveF = 0, moveR = 0;
       if (keys.KeyW || keys.ArrowUp) moveF += 1;
@@ -1800,11 +2077,18 @@
       player.pos.x = Math.max(-maxWalk, Math.min(maxWalk, player.pos.x));
       player.pos.z = Math.max(-maxWalk, Math.min(maxWalk, player.pos.z));
 
-      // Gentle push-out from Crafting Bench center table
+      // Gentle push-out from Crafting Bench & Villager NPC
       const bDist = Math.hypot(player.pos.x, player.pos.z);
       if (bDist < 1.65 && bDist > 0.001) {
         player.pos.x = (player.pos.x / bDist) * 1.65;
         player.pos.z = (player.pos.z / bDist) * 1.65;
+      }
+      const pdx = player.pos.x - VILLAGER_POS.x;
+      const pdz = player.pos.z - VILLAGER_POS.z;
+      const pDist = Math.hypot(pdx, pdz);
+      if (pDist < 1.35 && pDist > 0.001) {
+        player.pos.x = VILLAGER_POS.x + (pdx / pDist) * 1.35;
+        player.pos.z = VILLAGER_POS.z + (pdz / pDist) * 1.35;
       }
     }
 
@@ -1924,7 +2208,7 @@
       camera.lookAt(player.pos.x, player.pos.y + 1.5, player.pos.z);
     } else {
       fpsViewmodel.visible = false;
-      if (!craftOpen) {
+      if (!hasAnyModalOpen()) {
         const panSpeed = 16 * dt;
         const forward = new THREE.Vector3();
         camera.getWorldDirection(forward);
@@ -1952,7 +2236,7 @@
     }
 
     // Crosshair aim prompt
-    if (gameStarted && !craftOpen && viewMode !== 'orbit') {
+    if (gameStarted && !hasAnyModalOpen() && viewMode !== 'orbit') {
       const prompt = getPrompt(getCrosshairHit());
       crosshairEl.classList.toggle('active-target', !!prompt && !prompt.locked);
       crosshairEl.classList.toggle('locked-target', !!prompt && prompt.locked);
