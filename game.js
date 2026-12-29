@@ -18,57 +18,61 @@
 
   const DRILLS = [
     {
+      id: 'stone',
+      name: 'Stone Drill',
+      oreName: 'Stone',
+      rarity: 'COMMON',
+      color: 0x9ca3af,
+      hex: '#9ca3af',
+      emissive: 0x262a33,
+      baseUnlock: 0,
+      baseUpgrade: 25,
+      baseValue: 4,
+      baseInterval: 2.6,
+      side: -1,
+      z: -8.6
+    },
+    {
       id: 'copper',
       name: 'Copper Drill',
       oreName: 'Copper',
+      rarity: 'UNCOMMON',
       color: 0xd97736,
       hex: '#d97736',
       emissive: 0x4a2008,
-      baseUnlock: 0,
-      baseUpgrade: 30,
-      baseValue: 6,
-      baseInterval: 2.7,
-      side: -1,
+      baseUnlock: 55,
+      baseUpgrade: 70,
+      baseValue: 14,
+      baseInterval: 2.5,
+      side: 1,
       z: -8.6
     },
     {
       id: 'iron',
       name: 'Iron Drill',
       oreName: 'Iron',
-      color: 0x9fb1c4,
-      hex: '#9fb1c4',
-      emissive: 0x1e2a38,
-      baseUnlock: 55,
-      baseUpgrade: 75,
-      baseValue: 16,
-      baseInterval: 2.55,
-      side: 1,
-      z: -8.6
-    },
-    {
-      id: 'gold',
-      name: 'Gold Drill',
-      oreName: 'Gold',
-      color: 0xfacc15,
-      hex: '#facc15',
-      emissive: 0x6b4a00,
-      baseUnlock: 240,
-      baseUpgrade: 210,
-      baseValue: 45,
+      rarity: 'RARE',
+      color: 0xdbe4ee,
+      hex: '#dbe4ee',
+      emissive: 0x2c3a4b,
+      baseUnlock: 230,
+      baseUpgrade: 195,
+      baseValue: 42,
       baseInterval: 2.4,
       side: -1,
       z: -5.2
     },
     {
-      id: 'ruby',
-      name: 'Ruby Drill',
-      oreName: 'Ruby',
-      color: 0xf43f5e,
-      hex: '#f43f5e',
-      emissive: 0x6d0d24,
-      baseUnlock: 900,
-      baseUpgrade: 650,
-      baseValue: 125,
+      id: 'gold',
+      name: 'Gold Drill',
+      oreName: 'Gold',
+      rarity: 'EPIC',
+      color: 0xfacc15,
+      hex: '#facc15',
+      emissive: 0x6b4a00,
+      baseUnlock: 850,
+      baseUpgrade: 620,
+      baseValue: 120,
       baseInterval: 2.25,
       side: 1,
       z: -5.2
@@ -77,27 +81,30 @@
       id: 'diamond',
       name: 'Diamond Drill',
       oreName: 'Diamond',
+      rarity: 'LEGENDARY',
       color: 0x38bdf8,
       hex: '#38bdf8',
       emissive: 0x0b4b75,
-      baseUnlock: 3100,
-      baseUpgrade: 1850,
-      baseValue: 320,
+      baseUnlock: 3000,
+      baseUpgrade: 1800,
+      baseValue: 340,
       baseInterval: 2.1,
       side: -1,
       z: -1.8
     },
     {
-      id: 'mythril',
-      name: 'Mythril Drill',
-      oreName: 'Mythril',
-      color: 0xc084fc,
-      hex: '#c084fc',
-      emissive: 0x4b1d7a,
+      id: 'ruby',
+      name: 'Ruby Drill',
+      oreName: 'Ruby',
+      rarity: 'RAINBOW',
+      rainbow: true,
+      color: 0xff2e88,
+      hex: '#ff4fd8',
+      emissive: 0x800060,
       baseUnlock: 9500,
       baseUpgrade: 5200,
-      baseValue: 850,
-      baseInterval: 1.95,
+      baseValue: 950,
+      baseInterval: 1.9,
       side: 1,
       z: -1.8
     }
@@ -201,7 +208,7 @@
   // =========================================================================
   function defaultState() {
     const drillLevels = {};
-    DRILLS.forEach(d => { drillLevels[d.id] = d.id === 'copper' ? 1 : 0; });
+    DRILLS.forEach(d => { drillLevels[d.id] = d.id === 'stone' ? 1 : 0; });
     const processors = {};
     PROCESSORS.forEach(p => { processors[p.id] = false; });
     const upgrades = {};
@@ -248,7 +255,7 @@
           base.drillLevels[d.id] = Math.max(0, Math.floor(parsed.drillLevels[d.id]));
         }
       });
-      if (base.drillLevels.copper < 1) base.drillLevels.copper = 1;
+      if (base.drillLevels.stone < 1) base.drillLevels.stone = 1;
       PROCESSORS.forEach(p => {
         if (parsed.processors) base.processors[p.id] = !!parsed.processors[p.id];
       });
@@ -449,9 +456,9 @@
   renderer.toneMappingExposure = 1.06;
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0xb7dff7, 48, 128);
+  scene.fog = new THREE.Fog(0xb9e3fc, 52, 165);
 
-  const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.08, 240);
+  const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.08, 280);
   scene.add(camera);
 
   // Orbit camera state
@@ -518,15 +525,15 @@
   scene.add(hemiLight);
 
   const sunLight = new THREE.DirectionalLight(0xfff4dc, 1.25);
-  sunLight.position.set(22, 34, 18);
+  sunLight.position.set(28, 42, 24);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(2048, 2048);
   sunLight.shadow.camera.near = 5;
-  sunLight.shadow.camera.far = 95;
-  sunLight.shadow.camera.left = -26;
-  sunLight.shadow.camera.right = 26;
-  sunLight.shadow.camera.top = 24;
-  sunLight.shadow.camera.bottom = -24;
+  sunLight.shadow.camera.far = 140;
+  sunLight.shadow.camera.left = -46;
+  sunLight.shadow.camera.right = 46;
+  sunLight.shadow.camera.top = 46;
+  sunLight.shadow.camera.bottom = -46;
   sunLight.shadow.bias = -0.0005;
   scene.add(sunLight);
 
@@ -583,23 +590,24 @@
   }
 
   function createGrassTexture() {
+    // Crisp 16x16 Minecraft-style pixelated grass texture (super lightweight!)
     const c = document.createElement('canvas');
-    c.width = 128;
-    c.height = 128;
+    c.width = 16;
+    c.height = 16;
     const ctx = c.getContext('2d');
-    ctx.fillStyle = '#5bb962';
-    ctx.fillRect(0, 0, 128, 128);
-    for (let i = 0; i < 420; i++) {
-      const x = Math.random() * 128;
-      const y = Math.random() * 128;
-      const r = 1 + Math.random() * 3;
-      ctx.fillStyle = Math.random() > 0.5 ? 'rgba(118, 224, 104, 0.25)' : 'rgba(54, 140, 68, 0.22)';
-      ctx.fillRect(x, y, r, r);
+    const palette = ['#5fb94e', '#56ae47', '#67c454', '#4ea340', '#70cc5c'];
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        ctx.fillStyle = palette[Math.floor(Math.random() * palette.length)];
+        ctx.fillRect(x, y, 1, 1);
+      }
     }
     const tex = new THREE.CanvasTexture(c);
+    tex.magFilter = THREE.NearestFilter;
+    tex.minFilter = THREE.NearestMipmapLinearFilter;
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(6, 5);
+    tex.repeat.set(36, 36);
     tex.encoding = THREE.sRGBEncoding;
     return tex;
   }
@@ -645,32 +653,50 @@
   }
 
   // =========================================================================
-  // 6. WORLD BUILDER — FLOATING SKY ISLAND, QUARRY, BELT, FURNACE
+  // 6. WORLD BUILDER — FLAT LARGE MINECRAFT-STYLE MINING WORLD
   // =========================================================================
+  const WORLD_HALF = 68; // 136x136 playable flat field (large, yet crash-safe!)
   const worldGroup = new THREE.Group();
   scene.add(worldGroup);
 
   const interactables = []; // meshes for raycasting
   const animatedPopups = []; // pop-in spring animations { obj, t }
 
-  // Floating sky island plateau
+  // Shared materials
   const grassMat = new THREE.MeshStandardMaterial({
     map: createGrassTexture(),
-    roughness: 0.92,
-    metalness: 0.02
+    roughness: 0.94,
+    metalness: 0.0
   });
-  const dirtMat = new THREE.MeshStandardMaterial({ color: 0xa67652, roughness: 0.95 });
-  const rockMat = new THREE.MeshStandardMaterial({ color: 0x6f7b8a, roughness: 0.9, flatShading: true });
-  const darkRockMat = new THREE.MeshStandardMaterial({ color: 0x4f5a67, roughness: 0.92, flatShading: true });
+  const dirtMat = new THREE.MeshStandardMaterial({ color: 0x8d6342, roughness: 0.96 });
+  const rockMat = new THREE.MeshStandardMaterial({ color: 0x7b8694, roughness: 0.92, flatShading: true });
+  const darkRockMat = new THREE.MeshStandardMaterial({ color: 0x56606d, roughness: 0.94, flatShading: true });
   const metalMat = new THREE.MeshStandardMaterial({ color: 0x5c6b7a, roughness: 0.35, metalness: 0.72 });
   const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x2a333e, roughness: 0.42, metalness: 0.75 });
-  const woodMat = new THREE.MeshStandardMaterial({ color: 0x8d5b34, roughness: 0.88 });
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0x7a4f2c, roughness: 0.9 });
+  const mcLeafMatA = new THREE.MeshStandardMaterial({ color: 0x3b8f38, roughness: 0.9 });
+  const mcLeafMatB = new THREE.MeshStandardMaterial({ color: 0x4ca644, roughness: 0.9 });
 
-  // Main grass deck
-  const islandTop = new THREE.Mesh(new THREE.BoxGeometry(27.5, 1.0, 29.5), grassMat);
-  islandTop.position.set(0, -0.5, -0.5);
-  islandTop.receiveShadow = true;
-  worldGroup.add(islandTop);
+  // Huge flat grass plain (136x136) — single lightweight box!
+  const groundPlane = new THREE.Mesh(new THREE.BoxGeometry(WORLD_HALF * 2 + 16, 1.0, WORLD_HALF * 2 + 16), grassMat);
+  groundPlane.position.set(0, -0.5, 0);
+  groundPlane.receiveShadow = true;
+  worldGroup.add(groundPlane);
+
+  // Low blocky stone/dirt horizon ridge wall around perimeter
+  const rimMat = new THREE.MeshStandardMaterial({ color: 0x6b7785, roughness: 0.96, flatShading: true });
+  const rimDist = WORLD_HALF + 6;
+  [
+    [0, 1.5, -rimDist, WORLD_HALF * 2 + 16, 3.0, 5.0],
+    [0, 1.5,  rimDist, WORLD_HALF * 2 + 16, 3.0, 5.0],
+    [-rimDist, 1.5, 0, 5.0, 3.0, WORLD_HALF * 2 + 16],
+    [ rimDist, 1.5, 0, 5.0, 3.0, WORLD_HALF * 2 + 16]
+  ].forEach(([bx, by, bz, bw, bh, bd]) => {
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), rimMat);
+    wall.position.set(bx, by, bz);
+    wall.receiveShadow = true;
+    worldGroup.add(wall);
+  });
 
   // Subtle paved concrete factory apron down the center
   const apronMat = new THREE.MeshStandardMaterial({ color: 0xc8ced6, roughness: 0.85, metalness: 0.05 });
@@ -688,120 +714,170 @@
     worldGroup.add(stripe);
   });
 
-  // Layered cliff underside
-  const dirtLayer = new THREE.Mesh(new THREE.BoxGeometry(26.6, 2.2, 28.6), dirtMat);
-  dirtLayer.position.set(0, -2.0, -0.5);
-  dirtLayer.receiveShadow = true;
-  worldGroup.add(dirtLayer);
-
-  const rockBase = new THREE.Mesh(new THREE.CylinderGeometry(16.2, 5.2, 8.8, 10), rockMat);
-  rockBase.position.set(0, -7.2, -0.5);
-  rockBase.rotation.y = 0.25;
-  worldGroup.add(rockBase);
-
-  const rockTip = new THREE.Mesh(new THREE.ConeGeometry(5.6, 5.5, 7), darkRockMat);
-  rockTip.position.set(0.4, -13.6, -0.2);
-  rockTip.rotation.x = Math.PI;
-  worldGroup.add(rockTip);
-
-  // Decorative floating mini islets
+  // Keep reference array empty (no floating islets on flat world)
   const floatingIslets = [];
-  const isletDefs = [
-    { x: -21, y: 1.5, z: -12, s: 1.6 },
-    { x: 22, y: 2.8, z: -8, s: 1.3 },
-    { x: -20, y: -3.2, z: 11, s: 1.45 },
-    { x: 21, y: -2.0, z: 10, s: 1.15 },
-    { x: 0, y: 3.5, z: -26, s: 1.9 }
-  ];
-  isletDefs.forEach((def, idx) => {
-    const g = new THREE.Group();
-    const top = new THREE.Mesh(new THREE.CylinderGeometry(def.s * 1.4, def.s * 1.25, 0.55, 7), grassMat);
-    const bot = new THREE.Mesh(new THREE.ConeGeometry(def.s * 1.25, def.s * 2.2, 7), rockMat);
-    bot.rotation.x = Math.PI;
-    bot.position.y = -def.s * 1.1 - 0.25;
-    g.add(top, bot);
-    if (idx % 2 === 0) {
-      const miniTree = makePineTree(0.7);
-      miniTree.position.set(0, 0.25, 0);
-      g.add(miniTree);
-    } else {
-      const cryst = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.55, 0),
-        new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0b4b75, roughness: 0.2, metalness: 0.3 })
-      );
-      cryst.position.set(0, 0.85, 0);
-      g.add(cryst);
-    }
-    g.position.set(def.x, def.y, def.z);
-    g.userData = { baseY: def.y, phase: idx * 1.3 };
-    floatingIslets.push(g);
-    scene.add(g);
-  });
 
-  // Soft low-poly clouds
+  // Blocky Minecraft-style clouds high in the sky
   const clouds = [];
-  const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0, flatShading: true });
-  for (let i = 0; i < 12; i++) {
+  const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.86 });
+  for (let i = 0; i < 16; i++) {
     const cg = new THREE.Group();
-    const puffs = 3 + Math.floor(Math.random() * 2);
-    for (let p = 0; p < puffs; p++) {
-      const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(1.6 + Math.random() * 1.4, 0), cloudMat);
-      puff.position.set((p - 1.2) * 1.9, (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.9);
-      puff.scale.y = 0.58;
-      cg.add(puff);
-    }
-    const angle = (i / 12) * Math.PI * 2;
-    const dist = 28 + Math.random() * 26;
-    cg.position.set(Math.cos(angle) * dist, -12 + Math.random() * 22, Math.sin(angle) * dist);
-    cg.userData = { speed: 0.35 + Math.random() * 0.55 };
+    const block = new THREE.Mesh(
+      new THREE.BoxGeometry(9 + Math.random() * 10, 1.4, 6 + Math.random() * 7),
+      cloudMat
+    );
+    cg.add(block);
+    cg.position.set(
+      (Math.random() - 0.5) * 180,
+      28 + Math.random() * 14,
+      (Math.random() - 0.5) * 180
+    );
+    cg.userData = { speed: 0.6 + Math.random() * 0.7 };
     clouds.push(cg);
     scene.add(cg);
   }
 
-  // Stylized low-poly pine trees & perimeter props
-  function makePineTree(scale) {
+  // Soft factory home beacon so player can spot base from far away
+  const homeBeacon = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.22, 0.55, 38, 8, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false })
+  );
+  homeBeacon.position.set(0, 19.0, 11.1);
+  worldGroup.add(homeBeacon);
+
+  // Helper: check if position is outside the central factory clearing
+  function isClearOfFactory(x, z, pad) {
+    const p = pad || 0;
+    return Math.abs(x) > 9.5 + p || z < -16.5 - p || z > 15.5 + p;
+  }
+
+  // Shared geometries for blocky Minecraft-style trees (very low draw weight!)
+  const mcTrunkGeo = new THREE.BoxGeometry(0.75, 1, 0.75);
+  const mcLeafLowerGeo = new THREE.BoxGeometry(3.2, 1.5, 3.2);
+  const mcLeafTopGeo = new THREE.BoxGeometry(1.9, 1.2, 1.9);
+
+  function makeMinecraftTree(heightScale) {
     const g = new THREE.Group();
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 1.0, 6), woodMat);
-    trunk.position.y = 0.5;
+    const h = 3.2 * heightScale;
+    const trunk = new THREE.Mesh(mcTrunkGeo, woodMat);
+    trunk.scale.y = h;
+    trunk.position.y = h / 2;
     trunk.castShadow = true;
     g.add(trunk);
-    const foliageMat = new THREE.MeshStandardMaterial({ color: 0x2d8f4e, roughness: 0.85, flatShading: true });
-    const f1 = new THREE.Mesh(new THREE.ConeGeometry(0.95, 1.5, 6), foliageMat);
-    f1.position.y = 1.55;
-    f1.castShadow = true;
-    const f2 = new THREE.Mesh(new THREE.ConeGeometry(0.72, 1.25, 6), foliageMat);
-    f2.position.y = 2.4;
-    f2.castShadow = true;
-    const f3 = new THREE.Mesh(new THREE.ConeGeometry(0.48, 0.95, 6), foliageMat);
-    f3.position.y = 3.1;
-    f3.castShadow = true;
-    g.add(f1, f2, f3);
-    g.scale.setScalar(scale || 1);
+
+    const leavesA = new THREE.Mesh(mcLeafLowerGeo, Math.random() > 0.45 ? mcLeafMatA : mcLeafMatB);
+    leavesA.position.y = h + 0.1;
+    leavesA.castShadow = true;
+    leavesA.receiveShadow = true;
+    g.add(leavesA);
+
+    const leavesB = new THREE.Mesh(mcLeafTopGeo, mcLeafMatB);
+    leavesB.position.y = h + 1.35;
+    leavesB.castShadow = true;
+    g.add(leavesB);
     return g;
   }
 
-  [
-    [-11.2, -12.0, 1.15], [-10.0, -7.2, 0.9], [-11.5, -2.5, 1.2], [-10.8, 3.8, 1.0], [-11.3, 10.6, 1.1],
-    [11.4, -11.4, 1.1], [10.4, -6.5, 0.88], [11.6, 0.2, 1.25], [10.6, 6.2, 0.95], [11.2, 11.2, 1.05],
-    [-8.6, 12.2, 0.85], [8.8, 12.1, 0.92]
-  ].forEach(([tx, tz, ts]) => {
-    const tree = makePineTree(ts);
-    tree.position.set(tx, 0, tz);
-    tree.rotation.y = Math.random() * Math.PI * 2;
-    worldGroup.add(tree);
-  });
-
-  // Perimeter rocks & warm lanterns
-  for (let i = 0; i < 12; i++) {
-    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.45 + Math.random() * 0.45, 0), rockMat);
-    const side = i % 2 === 0 ? -1 : 1;
-    rock.position.set(side * (9.2 + Math.random() * 3.2), 0.2, -12 + i * 2.1);
-    rock.scale.y = 0.65;
-    rock.rotation.set(Math.random(), Math.random(), Math.random());
-    rock.castShadow = true;
-    rock.receiveShadow = true;
-    worldGroup.add(rock);
+  // Random blocky trees scattered across the flat meadow
+  const placedPoints = []; // track trees & veins so nothing clips
+  function canPlace(x, z, minDist) {
+    if (!isClearOfFactory(x, z, minDist * 0.5)) return false;
+    for (const pt of placedPoints) {
+      if (Math.hypot(x - pt.x, z - pt.z) < minDist) return false;
+    }
+    return true;
   }
+
+  for (let i = 0; i < 42; i++) {
+    for (let attempt = 0; attempt < 20; attempt++) {
+      const x = (Math.random() - 0.5) * (WORLD_HALF * 1.88);
+      const z = (Math.random() - 0.5) * (WORLD_HALF * 1.88);
+      if (canPlace(x, z, 6.2)) {
+        placedPoints.push({ x, z });
+        const tree = makeMinecraftTree(0.85 + Math.random() * 0.65);
+        tree.position.set(x, 0, z);
+        tree.rotation.y = (Math.floor(Math.random() * 4) * Math.PI) / 2;
+        worldGroup.add(tree);
+        break;
+      }
+    }
+  }
+
+  // Instanced random vegetation: blocky grass tufts, wildflowers, & stone pebbles
+  // (ALL rendered in just 4 draw calls total — zero lag!)
+  const dummy = new THREE.Object3D();
+
+  // Grass tufts (120)
+  const tuftGeo = new THREE.BoxGeometry(0.18, 0.52, 0.18);
+  const tuftMat = new THREE.MeshStandardMaterial({ color: 0x3da63c, roughness: 0.95 });
+  const tuftMesh = new THREE.InstancedMesh(tuftGeo, tuftMat, 120);
+  let tIdx = 0;
+  for (let i = 0; i < 200 && tIdx < 120; i++) {
+    const x = (Math.random() - 0.5) * (WORLD_HALF * 1.9);
+    const z = (Math.random() - 0.5) * (WORLD_HALF * 1.9);
+    if (!isClearOfFactory(x, z, 1.0)) continue;
+    dummy.position.set(x, 0.24, z);
+    dummy.rotation.set(0, Math.random() * Math.PI, 0);
+    dummy.scale.set(0.8 + Math.random() * 0.7, 0.7 + Math.random() * 0.9, 0.8 + Math.random() * 0.7);
+    dummy.updateMatrix();
+    tuftMesh.setMatrixAt(tIdx++, dummy.matrix);
+  }
+  tuftMesh.count = tIdx;
+  tuftMesh.instanceMatrix.needsUpdate = true;
+  worldGroup.add(tuftMesh);
+
+  // Wildflowers (70 colorful blocks: poppy red, dandelion yellow, blue orchid, daisy)
+  const flowerColors = [0xff4d4d, 0xfacc15, 0x38bdf8, 0xf8fafc, 0xf472b6];
+  const flowerGeo = new THREE.BoxGeometry(0.28, 0.28, 0.28);
+  const flowerMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const flowerMesh = new THREE.InstancedMesh(flowerGeo, flowerMat, 70);
+  const stemGeo = new THREE.BoxGeometry(0.08, 0.36, 0.08);
+  const stemMat = new THREE.MeshBasicMaterial({ color: 0x2f8f33 });
+  const stemMesh = new THREE.InstancedMesh(stemGeo, stemMat, 70);
+  const tmpColor = new THREE.Color();
+  let fIdx = 0;
+  for (let i = 0; i < 160 && fIdx < 70; i++) {
+    const x = (Math.random() - 0.5) * (WORLD_HALF * 1.86);
+    const z = (Math.random() - 0.5) * (WORLD_HALF * 1.86);
+    if (!isClearOfFactory(x, z, 1.2)) continue;
+    dummy.position.set(x, 0.18, z);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.setScalar(1);
+    dummy.updateMatrix();
+    stemMesh.setMatrixAt(fIdx, dummy.matrix);
+
+    dummy.position.set(x, 0.42, z);
+    dummy.rotation.set(0, Math.random() * Math.PI, 0);
+    dummy.updateMatrix();
+    flowerMesh.setMatrixAt(fIdx, dummy.matrix);
+    tmpColor.setHex(flowerColors[fIdx % flowerColors.length]);
+    flowerMesh.setColorAt(fIdx, tmpColor);
+    fIdx++;
+  }
+  stemMesh.count = fIdx;
+  flowerMesh.count = fIdx;
+  stemMesh.instanceMatrix.needsUpdate = true;
+  flowerMesh.instanceMatrix.needsUpdate = true;
+  if (flowerMesh.instanceColor) flowerMesh.instanceColor.needsUpdate = true;
+  worldGroup.add(stemMesh, flowerMesh);
+
+  // Scattered blocky pebbles (55)
+  const pebbleGeo = new THREE.BoxGeometry(0.5, 0.22, 0.5);
+  const pebbleMesh = new THREE.InstancedMesh(pebbleGeo, rockMat, 55);
+  let pIdx = 0;
+  for (let i = 0; i < 120 && pIdx < 55; i++) {
+    const x = (Math.random() - 0.5) * (WORLD_HALF * 1.9);
+    const z = (Math.random() - 0.5) * (WORLD_HALF * 1.9);
+    if (!isClearOfFactory(x, z, 1.5)) continue;
+    dummy.position.set(x, 0.08, z);
+    dummy.rotation.set(0, Math.random() * Math.PI, 0);
+    dummy.scale.set(0.6 + Math.random() * 1.1, 0.6 + Math.random() * 0.9, 0.6 + Math.random() * 1.1);
+    dummy.updateMatrix();
+    pebbleMesh.setMatrixAt(pIdx++, dummy.matrix);
+  }
+  pebbleMesh.count = pIdx;
+  pebbleMesh.instanceMatrix.needsUpdate = true;
+  worldGroup.add(pebbleMesh);
 
   // Lantern posts along the front walkway
   [[-6.4, -10.5], [6.4, -10.5], [-6.4, 1.0], [6.4, 1.0], [-6.4, 9.6], [6.4, 9.6]].forEach(([lx, lz]) => {
@@ -1489,84 +1565,159 @@
   };
 
   // -------------------------------------------------------------------------
-  // 6 Respawnable Mineable 3D Ore Vein Nodes around the Island!
+  // 48 Weighted Surface Ore Nodes across the flat Minecraft-style world!
+  // Tiers: Stone (Common) > Copper > Iron > Gold > Diamond > Ruby (RAINBOW!)
   // -------------------------------------------------------------------------
   const oreVeins = [];
-  const veinCoords = [
-    { drillId: 'copper', x: -7.8, z: -7.2, maxHp: 3 },
-    { drillId: 'iron',   x:  7.8, z: -7.0, maxHp: 3 },
-    { drillId: 'gold',   x: -8.2, z: -1.8, maxHp: 3 },
-    { drillId: 'ruby',   x:  8.2, z: -1.8, maxHp: 4 },
-    { drillId: 'diamond', x: -8.0, z: 4.0, maxHp: 4 },
-    { drillId: 'mythril', x:  8.0, z: 4.0, maxHp: 5 }
+  const sharedVeinBaseGeo = new THREE.BoxGeometry(1.45, 0.85, 1.45);
+  const sharedVeinCubeGeo = new THREE.BoxGeometry(0.55, 0.55, 0.55);
+  const sharedVeinShardGeo = new THREE.OctahedronGeometry(0.52, 0);
+  const sharedVeinRingGeo = new THREE.RingGeometry(1.08, 1.28, 20);
+  const sharedBeaconGeo = new THREE.CylinderGeometry(0.16, 0.48, 34, 8, 1, true);
+
+  // One shared material per ore tier (super fast + animates ALL Ruby nodes at once!)
+  const veinTierMats = {};
+  const rainbowBeaconMats = [];
+  DRILLS.forEach(d => {
+    veinTierMats[d.id] = new THREE.MeshStandardMaterial({
+      color: d.color,
+      emissive: d.rainbow ? 0xff00aa : d.emissive,
+      emissiveIntensity: d.rainbow ? 0.78 : (d.id === 'stone' ? 0.08 : 0.36),
+      roughness: d.id === 'stone' ? 0.92 : (d.rainbow ? 0.14 : 0.28),
+      metalness: d.id === 'stone' ? 0.08 : (d.rainbow ? 0.6 : 0.48),
+      flatShading: true
+    });
+  });
+
+  // Shared rainbow material for Ruby conveyor chunks
+  const rainbowChunkMat = veinTierMats.ruby;
+
+  const surfaceSpawnPlan = [
+    { drillId: 'stone',   count: 18, maxHp: 3, respawn: 5.0 },
+    { drillId: 'copper',  count: 11, maxHp: 3, respawn: 6.0 },
+    { drillId: 'iron',    count: 8,  maxHp: 4, respawn: 7.5 },
+    { drillId: 'gold',    count: 5,  maxHp: 4, respawn: 9.0 },
+    { drillId: 'diamond', count: 4,  maxHp: 5, respawn: 12.0 },
+    { drillId: 'ruby',    count: 2,  maxHp: 6, respawn: 16.0 }
   ];
 
-  veinCoords.forEach((vc, idx) => {
-    const drill = DRILLS.find(d => d.id === vc.drillId);
-    const vg = new THREE.Group();
-    vg.position.set(vc.x, 0, vc.z);
+  // Guarantee one easy Stone & one Copper near the factory apron so players can mine right away!
+  const guaranteedSpots = [
+    { drillId: 'stone', x: 11.2, z: -8.0, maxHp: 3, respawn: 5.0 },
+    { drillId: 'copper', x: -11.4, z: -6.8, maxHp: 3, respawn: 6.0 }
+  ];
 
-    // Rocky base
-    const baseRock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.05, 0), darkRockMat);
-    baseRock.position.y = 0.48;
-    baseRock.scale.set(1.25, 0.72, 1.15);
+  function createSurfaceOreNode(drill, x, z, maxHp, respawnSecs) {
+    const idx = oreVeins.length;
+    const vg = new THREE.Group();
+    vg.position.set(x, 0, z);
+
+    // Blocky Minecraft-style stone boulder base
+    const baseRock = new THREE.Mesh(sharedVeinBaseGeo, darkRockMat);
+    baseRock.position.y = 0.42;
+    baseRock.rotation.y = Math.floor(Math.random() * 4) * (Math.PI / 2);
     baseRock.castShadow = true;
     baseRock.receiveShadow = true;
     baseRock.userData = { interactType: 'vein', veinIdx: idx };
     vg.add(baseRock);
     interactables.push(baseRock);
 
-    const crystMat = new THREE.MeshStandardMaterial({
-      color: drill.color,
-      emissive: drill.color,
-      emissiveIntensity: 0.38,
-      roughness: 0.24,
-      metalness: 0.48,
-      flatShading: true
-    });
-
     const cluster = new THREE.Group();
-    const shards = [
-      { x: 0, y: 1.05, z: 0, sx: 0.72, sy: 1.35, sz: 0.72, rz: 0.1 },
-      { x: 0.55, y: 0.85, z: 0.32, sx: 0.55, sy: 0.95, sz: 0.55, rz: -0.45 },
-      { x: -0.52, y: 0.82, z: -0.25, sx: 0.52, sy: 0.88, sz: 0.52, rz: 0.42 },
-      { x: 0.12, y: 0.78, z: -0.55, sx: 0.45, sy: 0.78, sz: 0.45, rz: -0.25 }
+    const oreMat = veinTierMats[drill.id];
+    const isGem = drill.id === 'diamond' || drill.id === 'ruby';
+    const oreGeo = isGem ? sharedVeinShardGeo : sharedVeinCubeGeo;
+
+    const offsets = [
+      { x: 0.0,   y: 0.92, z: 0.0,   s: isGem ? 1.05 : 1.0, rz: 0.1 },
+      { x: 0.56,  y: 0.62, z: 0.42,  s: 0.72, rz: -0.35 },
+      { x: -0.52, y: 0.66, z: -0.34, s: 0.76, rz: 0.3 },
+      { x: 0.24,  y: 0.54, z: -0.58, s: 0.62, rz: -0.2 }
     ];
-    shards.forEach(s => {
-      const sh = new THREE.Mesh(new THREE.OctahedronGeometry(0.58, 0), crystMat);
-      sh.position.set(s.x, s.y, s.z);
-      sh.scale.set(s.sx, s.sy, s.sz);
-      sh.rotation.z = s.rz;
-      sh.castShadow = true;
-      sh.userData = { interactType: 'vein', veinIdx: idx };
-      cluster.add(sh);
-      interactables.push(sh);
+    offsets.forEach(o => {
+      const m = new THREE.Mesh(oreGeo, oreMat);
+      m.position.set(o.x, o.y, o.z);
+      m.scale.set(o.s, o.s * (isGem ? 1.35 : 1.0), o.s);
+      m.rotation.set(Math.random() * 0.4, Math.random() * Math.PI, o.rz);
+      m.castShadow = true;
+      m.userData = { interactType: 'vein', veinIdx: idx };
+      cluster.add(m);
+      interactables.push(m);
     });
     vg.add(cluster);
 
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(1.18, 1.36, 24),
-      new THREE.MeshBasicMaterial({ color: drill.color, side: THREE.DoubleSide, transparent: true, opacity: 0.5 })
-    );
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: drill.color,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: drill.rainbow ? 0.75 : 0.42
+    });
+    const ring = new THREE.Mesh(sharedVeinRingGeo, ringMat);
     ring.rotation.x = -Math.PI / 2;
-    ring.position.y = 0.06;
+    ring.position.y = 0.05;
     vg.add(ring);
 
+    // Rainbow sky beacon beam above ultra-rare RUBY veins!
+    let beacon = null;
+    if (drill.rainbow) {
+      const bMat = new THREE.MeshBasicMaterial({
+        color: 0xff4fd8,
+        transparent: true,
+        opacity: 0.24,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      beacon = new THREE.Mesh(sharedBeaconGeo, bMat);
+      beacon.position.y = 17.0;
+      vg.add(beacon);
+      rainbowBeaconMats.push(bMat);
+    }
+
     worldGroup.add(vg);
+    placedPoints.push({ x, z });
     oreVeins.push({
       idx,
       drill,
       group: vg,
       cluster,
       ring,
+      beacon,
       baseRock,
-      x: vc.x,
-      z: vc.z,
-      hp: vc.maxHp,
-      maxHp: vc.maxHp,
+      x,
+      z,
+      hp: maxHp,
+      maxHp,
+      respawnSecs,
       respawnTimer: 0,
       shake: 0
     });
+  }
+
+  // Place guaranteed starter outcrops near factory
+  guaranteedSpots.forEach(gs => {
+    const drill = DRILLS.find(d => d.id === gs.drillId);
+    createSurfaceOreNode(drill, gs.x, gs.z, gs.maxHp, gs.respawn);
+  });
+
+  // Scatter weighted random ore nodes across the flat world
+  surfaceSpawnPlan.forEach(plan => {
+    const drill = DRILLS.find(d => d.id === plan.drillId);
+    const already = guaranteedSpots.filter(g => g.drillId === plan.drillId).length;
+    const toPlace = Math.max(0, plan.count - already);
+    for (let i = 0; i < toPlace; i++) {
+      for (let attempt = 0; attempt < 35; attempt++) {
+        // Rare ores prefer slightly further exploration out into the meadow!
+        const minRad = drill.rainbow ? 28 : (drill.id === 'diamond' ? 22 : (drill.id === 'gold' ? 16 : 11));
+        const maxRad = WORLD_HALF * 0.9;
+        const r = minRad + Math.random() * (maxRad - minRad);
+        const ang = Math.random() * Math.PI * 2;
+        const x = Math.max(-maxRad, Math.min(maxRad, Math.cos(ang) * r));
+        const z = Math.max(-maxRad, Math.min(maxRad, Math.sin(ang) * r));
+        if (canPlace(x, z, drill.rainbow ? 8.5 : 5.4)) {
+          createSurfaceOreNode(drill, x, z, plan.maxHp, plan.respawn);
+          break;
+        }
+      }
+    }
   });
 
   function setViewMode(mode) {
@@ -1705,7 +1856,7 @@
 
     const baseVal = drillValue(drill) * (bonusMult || 1);
     const crit = isCrit !== undefined ? isCrit : (Math.random() < critChance());
-    const mat = new THREE.MeshStandardMaterial({
+    const mat = drill.rainbow ? rainbowChunkMat : new THREE.MeshStandardMaterial({
       color: crit ? 0xffe066 : drill.color,
       emissive: crit ? 0xff9900 : drill.emissive,
       emissiveIntensity: crit ? 0.55 : 0.22,
@@ -1727,6 +1878,7 @@
       group,
       core,
       mat,
+      sharedMat: !!drill.rainbow,
       value: baseVal * (crit ? 3 : 1),
       isCrit: crit,
       laneOffset: (Math.random() - 0.5) * 0.9,
@@ -1879,10 +2031,14 @@
 
     if (broke) {
       sfxVeinBreak();
-      screenShake = Math.max(screenShake, 0.24);
-      vein.respawnTimer = 6.0;
+      screenShake = Math.max(screenShake, vein.drill.rainbow ? 0.36 : 0.24);
+      vein.respawnTimer = vein.respawnSecs || 6.0;
       vein.cluster.visible = false;
-      vein.ring.material.opacity = 0.16;
+      if (vein.beacon) vein.beacon.visible = false;
+      vein.ring.material.opacity = 0.14;
+      if (vein.drill.rainbow) {
+        showToast(`🌈 SHATTERED RAINBOW RUBY! +${formatMoney(reward)}`);
+      }
     } else {
       sfxMine(isCrit);
       screenShake = Math.max(screenShake, isCrit ? 0.16 : 0.06);
@@ -1984,7 +2140,7 @@
     state.rebirths += 1;
     state.cash = 20;
     state.oresSold = 0;
-    DRILLS.forEach(d => { state.drillLevels[d.id] = d.id === 'copper' ? 1 : 0; });
+    DRILLS.forEach(d => { state.drillLevels[d.id] = d.id === 'stone' ? 1 : 0; });
     PROCESSORS.forEach(p => { state.processors[p.id] = false; });
     UPGRADES.forEach(u => { state.upgrades[u.id] = 0; });
 
@@ -2101,11 +2257,11 @@
         const interval = drillInterval(d).toFixed(1);
         card.innerHTML = `
           <div class="card-top">
-            <span class="card-swatch" style="background:${d.hex};color:${d.hex}"></span>
+            <span class="card-swatch${d.rainbow ? ' rainbow-swatch' : ''}" style="background:${d.hex};color:${d.hex}"></span>
             <span class="card-name">${d.name}</span>
-            <span class="card-lvl">${lvl > 0 ? 'Lv ' + lvl : 'NEW'}</span>
+            <span class="card-lvl">${lvl > 0 ? 'Lv ' + lvl : (d.rainbow ? '🌈' : 'NEW')}</span>
           </div>
-          <div class="card-info">${formatMoney(val)} ore · ${interval}s</div>
+          <div class="card-info">${d.rarity} · ${formatMoney(val)} · ${interval}s</div>
           <div class="card-price">${lvl === 0 ? 'BUY ' : 'UP '}${formatMoney(cost)}</div>
         `;
         card.addEventListener('click', () => buyOrUpgradeDrill(d.id));
@@ -2239,7 +2395,8 @@
     if (d.interactType === 'vein') {
       const v = oreVeins[d.veinIdx];
       if (!v || v.respawnTimer > 0) return null;
-      return { text: `⛏ ${v.drill.oreName} Vein [${v.hp}/${v.maxHp}] — Click`, ok: true };
+      const icon = v.drill.rainbow ? '🌈' : '⛏';
+      return { text: `${icon} ${v.drill.oreName} [${v.drill.rarity}] · HP ${v.hp}/${v.maxHp}`, ok: true };
     }
     if (d.interactType === 'pad' && d.padType === 'drill') {
       const drill = DRILLS.find(x => x.id === d.id);
@@ -2344,7 +2501,7 @@
         ttCost.className = 'tt-cost';
       } else if (d.interactType === 'vein') {
         const vein = oreVeins[d.veinIdx];
-        ttTitle.textContent = `⛏ ${vein.drill.oreName} Ore Vein`;
+        ttTitle.textContent = `${vein.drill.rainbow ? '🌈' : '⛏'} ${vein.drill.oreName} [${vein.drill.rarity}]`;
         ttDesc.textContent = `HP ${vein.hp}/${vein.maxHp} · Breaks for bonus ore!`;
         ttCost.textContent = 'Click to mine';
         ttCost.className = 'tt-cost';
@@ -2398,7 +2555,7 @@
   canvas.addEventListener('wheel', e => {
     if (!gameStarted) return;
     e.preventDefault();
-    camState.goalRadius = Math.max(10.5, Math.min(44, camState.goalRadius + e.deltaY * 0.018));
+    camState.goalRadius = Math.max(10.5, Math.min(88, camState.goalRadius + e.deltaY * 0.026));
   }, { passive: false });
 
   window.addEventListener('keydown', e => {
@@ -2425,6 +2582,12 @@
       else mineQuarry(false);
     } else if (e.code === 'KeyL') {
       togglePointerLock();
+    } else if (e.code === 'KeyH') {
+      player.pos.set(2.8, 0, -7.2);
+      player.velY = 0;
+      player.yaw = 0.72;
+      player.pitch = -0.06;
+      showToast('Returned to Factory!');
     } else if (e.code === 'KeyE' && viewMode !== 'orbit') {
       const hit = getCrosshairHit();
       if (hit) handleTargetAction(hit);
@@ -2682,7 +2845,7 @@
           }
 
           worldGroup.remove(ore.group);
-          ore.mat.dispose();
+          if (!ore.sharedMat) ore.mat.dispose();
           activeOres.splice(i, 1);
         }
       }
@@ -2716,13 +2879,23 @@
     furnaceGlowMat.emissiveIntensity = 1.25 + Math.sin(elapsed * 4.5) * 0.22 + furnacePulse * 1.6;
     furnaceLight.intensity = 1.35 + furnacePulse * 2.2;
 
-    // Floating islets & drifting clouds
-    floatingIslets.forEach(isl => {
-      isl.position.y = isl.userData.baseY + Math.sin(elapsed * 0.9 + isl.userData.phase) * 0.55;
+    // Animate Rainbow Ruby tier (shared across all Ruby surface veins, beacons, drill, & chunks!)
+    const rbHue = (elapsed * 0.28) % 1;
+    veinTierMats.ruby.color.setHSL(rbHue, 0.95, 0.56);
+    veinTierMats.ruby.emissive.setHSL((rbHue + 0.08) % 1, 1.0, 0.45);
+    if (drillVisuals.ruby && drillVisuals.ruby.body) {
+      drillVisuals.ruby.body.material.color.setHSL(rbHue, 0.95, 0.56);
+      drillVisuals.ruby.body.material.emissive.setHSL((rbHue + 0.08) % 1, 1.0, 0.35);
+    }
+    rainbowBeaconMats.forEach(bm => {
+      bm.color.setHSL(rbHue, 1.0, 0.6);
+      bm.opacity = 0.19 + Math.sin(elapsed * 3.8) * 0.07;
     });
+
+    // Drifting Minecraft clouds
     clouds.forEach(c => {
       c.position.x += c.userData.speed * dt;
-      if (c.position.x > 62) c.position.x = -62;
+      if (c.position.x > 105) c.position.x = -105;
     });
 
     // Update particles
@@ -2794,13 +2967,19 @@
           vein.cluster.visible = true;
           vein.cluster.scale.setScalar(0.15);
           animatedPopups.push({ obj: vein.cluster, t: 0 });
-          vein.ring.material.opacity = 0.52;
+          if (vein.beacon) vein.beacon.visible = true;
+          vein.ring.material.opacity = vein.drill.rainbow ? 0.72 : 0.45;
         }
       } else {
         vein.shake = Math.max(0, vein.shake - dt * 5.2);
         const s = Math.sin(vein.shake * Math.PI * 3) * 0.14 * vein.shake;
         vein.cluster.position.set(s, 0, 0);
-        vein.ring.material.opacity = 0.38 + Math.sin(elapsed * 3.5 + vein.idx) * 0.14;
+        if (vein.drill.rainbow) {
+          vein.ring.material.color.setHSL(rbHue, 1.0, 0.58);
+          vein.ring.material.opacity = 0.62 + Math.sin(elapsed * 4.5 + vein.idx) * 0.18;
+        } else {
+          vein.ring.material.opacity = 0.34 + Math.sin(elapsed * 3.0 + vein.idx) * 0.12;
+        }
       }
     }
 
@@ -2847,9 +3026,10 @@
         player.grounded = true;
       }
 
-      // Keep stickman on the island deck
-      player.pos.x = Math.max(-12.4, Math.min(12.4, player.pos.x));
-      player.pos.z = Math.max(-13.4, Math.min(12.8, player.pos.z));
+      // Keep stickman inside the flat mining world bounds
+      const maxWalk = WORLD_HALF - 2.5;
+      player.pos.x = Math.max(-maxWalk, Math.min(maxWalk, player.pos.x));
+      player.pos.z = Math.max(-maxWalk, Math.min(maxWalk, player.pos.z));
 
       // Gentle push-out from quarry mound
       const qdx = player.pos.x;
@@ -2977,8 +3157,8 @@
       if (keys.KeyA || keys.ArrowLeft) camState.goalTarget.addScaledVector(right, -panSpeed);
       if (keys.KeyQ) camState.goalTheta -= dt * 1.4;
       if (keys.KeyE) camState.goalTheta += dt * 1.4;
-      camState.goalTarget.x = Math.max(-11, Math.min(11, camState.goalTarget.x));
-      camState.goalTarget.z = Math.max(-13, Math.min(13, camState.goalTarget.z));
+      camState.goalTarget.x = Math.max(-52, Math.min(52, camState.goalTarget.x));
+      camState.goalTarget.z = Math.max(-52, Math.min(52, camState.goalTarget.z));
 
       const lerpK = 1 - Math.exp(-8.5 * dt);
       camState.theta += (camState.goalTheta - camState.theta) * lerpK;
