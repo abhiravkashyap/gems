@@ -415,6 +415,19 @@
     setTimeout(() => playTone(698.46, 0.16, 'triangle', 0.075), 55);
   }
 
+  function sfxSwing() {
+    playTone(230, 0.09, 'sine', 0.045, 95);
+  }
+
+  function sfxVeinBreak() {
+    playTone(340, 0.14, 'triangle', 0.1, 680);
+    setTimeout(() => playTone(510, 0.18, 'sine', 0.09, 980), 45);
+  }
+
+  function sfxJump() {
+    playTone(190, 0.12, 'triangle', 0.06, 360);
+  }
+
   function sfxRebirth() {
     const chord = [261.63, 329.63, 392.0, 523.25, 659.25, 1046.5];
     chord.forEach((n, i) => {
@@ -438,7 +451,8 @@
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xb7dff7, 48, 128);
 
-  const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 240);
+  const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.08, 240);
+  scene.add(camera);
 
   // Orbit camera state
   const camState = {
@@ -1277,6 +1291,304 @@
   const droneLaser = new THREE.Line(laserGeo, laserMat);
   worldGroup.add(droneLaser);
 
+  // -------------------------------------------------------------------------
+  // 3D Stickman Miner Player + First-Person Arms & Pickaxe Viewmodel
+  // -------------------------------------------------------------------------
+  const STICK_DARK = 0x1b2432;
+  const STICK_JOINT = 0x38bdf8;
+  const stickMat = new THREE.MeshStandardMaterial({ color: STICK_DARK, roughness: 0.45, metalness: 0.25 });
+  const stickJointMat = new THREE.MeshStandardMaterial({ color: STICK_JOINT, emissive: 0x0c4a6e, emissiveIntensity: 0.45, roughness: 0.25 });
+  const helmetMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35, metalness: 0.25 });
+  const lampMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe });
+  const handleMat = new THREE.MeshStandardMaterial({ color: 0x9c6234, roughness: 0.85 });
+  const pickBladeMat = new THREE.MeshStandardMaterial({
+    color: 0xcbd5e1,
+    emissive: 0x1e293b,
+    emissiveIntensity: 0.25,
+    metalness: 0.82,
+    roughness: 0.2
+  });
+
+  function makePickaxeMesh() {
+    const pg = new THREE.Group();
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.92, 8), handleMat);
+    shaft.position.y = 0.26;
+    shaft.castShadow = true;
+    pg.add(shaft);
+
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.1, 8), darkMetalMat);
+    collar.position.y = 0.68;
+    pg.add(collar);
+
+    // Curved-looking dual pick blade
+    const bladeCenter = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.09, 0.085), pickBladeMat);
+    bladeCenter.position.y = 0.7;
+    bladeCenter.castShadow = true;
+    pg.add(bladeCenter);
+
+    [-1, 1].forEach(side => {
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.28, 4), pickBladeMat);
+      tip.position.set(side * 0.35, 0.65, 0);
+      tip.rotation.z = side * -1.92;
+      tip.castShadow = true;
+      pg.add(tip);
+    });
+    return pg;
+  }
+
+  // Full 3D Stickman body (visible in TPS, Overview, and looking down in FPS)
+  const stickman = new THREE.Group();
+  worldGroup.add(stickman);
+
+  const stickBody = new THREE.Group();
+  stickman.add(stickBody);
+
+  // Legs (pivot at hip y = 0.82)
+  function makeStickLeg(side) {
+    const hip = new THREE.Group();
+    hip.position.set(side * 0.16, 0.82, 0);
+    const j = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), stickJointMat);
+    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.052, 0.76, 8), stickMat);
+    thigh.position.y = -0.4;
+    thigh.castShadow = true;
+    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.09, 0.26), helmetMat);
+    boot.position.set(0, -0.78, -0.05);
+    boot.castShadow = true;
+    hip.add(j, thigh, boot);
+    return hip;
+  }
+  const leftLeg = makeStickLeg(-1);
+  const rightLeg = makeStickLeg(1);
+  stickBody.add(leftLeg, rightLeg);
+
+  // Torso (slim stick spine with chest badge)
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.075, 0.68, 8), stickMat);
+  torso.position.y = 1.16;
+  torso.castShadow = true;
+  stickBody.add(torso);
+
+  const chestCore = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), stickJointMat);
+  chestCore.position.set(0, 1.24, -0.07);
+  stickBody.add(chestCore);
+
+  // Head + Miner Helmet + Glowing Lamp (hidden in FPS so you don't clip inside it)
+  const headGroup = new THREE.Group();
+  headGroup.position.set(0, 1.72, 0);
+  const headSphere = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 12), stickMat);
+  headSphere.castShadow = true;
+  headGroup.add(headSphere);
+  // Eyes facing -Z (forward direction for stickman!)
+  [-0.085, 0.085].forEach(ex => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), new THREE.MeshBasicMaterial({ color: 0x7dd3fc }));
+    eye.position.set(ex, 0.02, -0.21);
+    headGroup.add(eye);
+  });
+  const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.255, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), helmetMat);
+  helmet.position.y = 0.03;
+  helmet.castShadow = true;
+  headGroup.add(helmet);
+  const helmetBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.28, 0.04, 14), helmetMat);
+  helmetBrim.position.set(0, 0.06, -0.04);
+  headGroup.add(helmetBrim);
+  const helmetLamp = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.09, 0.08), lampMat);
+  helmetLamp.position.set(0, 0.14, -0.25);
+  headGroup.add(helmetLamp);
+  stickBody.add(headGroup);
+
+  // Arms (pivot at shoulder y = 1.44)
+  function makeStickArm(side, withPickaxe) {
+    const sh = new THREE.Group();
+    sh.position.set(side * 0.24, 1.44, 0);
+    const j = new THREE.Mesh(new THREE.SphereGeometry(0.072, 8, 8), stickJointMat);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.046, 0.64, 8), stickMat);
+    arm.position.y = -0.32;
+    arm.castShadow = true;
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.068, 8, 8), stickJointMat);
+    hand.position.y = -0.64;
+    sh.add(j, arm, hand);
+    if (withPickaxe) {
+      const wp = makePickaxeMesh();
+      wp.position.set(0, -0.62, -0.08);
+      wp.rotation.set(-Math.PI / 2.2, Math.PI / 2, 0);
+      sh.add(wp);
+    }
+    return sh;
+  }
+  const leftArm = makeStickArm(-1, false);
+  const rightArm = makeStickArm(1, true);
+  stickBody.add(leftArm, rightArm);
+
+  // First-Person Viewmodel (attached directly to camera!)
+  const fpsViewmodel = new THREE.Group();
+  camera.add(fpsViewmodel);
+
+  // FPS left stickman forearm
+  const fpLeftArm = new THREE.Group();
+  fpLeftArm.position.set(-0.42, -0.39, -0.58);
+  const fpLeftStick = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.052, 0.56, 8), stickMat);
+  fpLeftStick.rotation.set(Math.PI / 2.4, 0, -0.28);
+  fpLeftArm.add(fpLeftStick);
+  const fpLeftHand = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 10), stickJointMat);
+  fpLeftHand.position.set(0.07, 0.1, -0.24);
+  fpLeftArm.add(fpLeftHand);
+  fpsViewmodel.add(fpLeftArm);
+
+  // FPS right stickman arm + chunky pickaxe!
+  const fpRightPivot = new THREE.Group();
+  fpRightPivot.position.set(0.42, -0.38, -0.56);
+  const fpRightStick = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.054, 0.58, 8), stickMat);
+  fpRightStick.rotation.set(Math.PI / 2.35, 0, 0.22);
+  fpRightPivot.add(fpRightStick);
+  const fpRightHand = new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 10), stickJointMat);
+  fpRightHand.position.set(-0.04, 0.11, -0.25);
+  fpRightPivot.add(fpRightHand);
+  const fpPickaxe = makePickaxeMesh();
+  fpPickaxe.position.set(-0.06, 0.04, -0.34);
+  fpPickaxe.rotation.set(-0.28, 1.38, 0.14);
+  fpPickaxe.scale.setScalar(0.95);
+  fpRightPivot.add(fpPickaxe);
+  fpsViewmodel.add(fpRightPivot);
+
+  function updatePickaxeTierVisual() {
+    const lvl = state.upgrades.pickaxe;
+    if (lvl >= 12) {
+      pickBladeMat.color.setHex(0xc084fc);
+      pickBladeMat.emissive.setHex(0x6b21a8);
+      pickBladeMat.emissiveIntensity = 0.65;
+    } else if (lvl >= 7) {
+      pickBladeMat.color.setHex(0x38bdf8);
+      pickBladeMat.emissive.setHex(0x0369a1);
+      pickBladeMat.emissiveIntensity = 0.55;
+    } else if (lvl >= 3) {
+      pickBladeMat.color.setHex(0xfacc15);
+      pickBladeMat.emissive.setHex(0x854d0e);
+      pickBladeMat.emissiveIntensity = 0.45;
+    } else {
+      pickBladeMat.color.setHex(0xd8e2ec);
+      pickBladeMat.emissive.setHex(0x1e293b);
+      pickBladeMat.emissiveIntensity = 0.22;
+    }
+  }
+
+  // Player physics & view state
+  let viewMode = 'fps'; // 'fps' | 'tps' | 'orbit'
+  let isPointerLocked = false;
+  const player = {
+    pos: new THREE.Vector3(2.8, 0, -7.2),
+    velY: 0,
+    yaw: 0.72,
+    pitch: -0.06,
+    grounded: true,
+    walkPhase: 0,
+    stepTimer: 0,
+    swingTime: 0,
+    swingDuration: 0.28,
+    swingActive: false,
+    swingHitDone: false,
+    swingTarget: null
+  };
+
+  // -------------------------------------------------------------------------
+  // 6 Respawnable Mineable 3D Ore Vein Nodes around the Island!
+  // -------------------------------------------------------------------------
+  const oreVeins = [];
+  const veinCoords = [
+    { drillId: 'copper', x: -7.8, z: -7.2, maxHp: 3 },
+    { drillId: 'iron',   x:  7.8, z: -7.0, maxHp: 3 },
+    { drillId: 'gold',   x: -8.2, z: -1.8, maxHp: 3 },
+    { drillId: 'ruby',   x:  8.2, z: -1.8, maxHp: 4 },
+    { drillId: 'diamond', x: -8.0, z: 4.0, maxHp: 4 },
+    { drillId: 'mythril', x:  8.0, z: 4.0, maxHp: 5 }
+  ];
+
+  veinCoords.forEach((vc, idx) => {
+    const drill = DRILLS.find(d => d.id === vc.drillId);
+    const vg = new THREE.Group();
+    vg.position.set(vc.x, 0, vc.z);
+
+    // Rocky base
+    const baseRock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.05, 0), darkRockMat);
+    baseRock.position.y = 0.48;
+    baseRock.scale.set(1.25, 0.72, 1.15);
+    baseRock.castShadow = true;
+    baseRock.receiveShadow = true;
+    baseRock.userData = { interactType: 'vein', veinIdx: idx };
+    vg.add(baseRock);
+    interactables.push(baseRock);
+
+    const crystMat = new THREE.MeshStandardMaterial({
+      color: drill.color,
+      emissive: drill.color,
+      emissiveIntensity: 0.38,
+      roughness: 0.24,
+      metalness: 0.48,
+      flatShading: true
+    });
+
+    const cluster = new THREE.Group();
+    const shards = [
+      { x: 0, y: 1.05, z: 0, sx: 0.72, sy: 1.35, sz: 0.72, rz: 0.1 },
+      { x: 0.55, y: 0.85, z: 0.32, sx: 0.55, sy: 0.95, sz: 0.55, rz: -0.45 },
+      { x: -0.52, y: 0.82, z: -0.25, sx: 0.52, sy: 0.88, sz: 0.52, rz: 0.42 },
+      { x: 0.12, y: 0.78, z: -0.55, sx: 0.45, sy: 0.78, sz: 0.45, rz: -0.25 }
+    ];
+    shards.forEach(s => {
+      const sh = new THREE.Mesh(new THREE.OctahedronGeometry(0.58, 0), crystMat);
+      sh.position.set(s.x, s.y, s.z);
+      sh.scale.set(s.sx, s.sy, s.sz);
+      sh.rotation.z = s.rz;
+      sh.castShadow = true;
+      sh.userData = { interactType: 'vein', veinIdx: idx };
+      cluster.add(sh);
+      interactables.push(sh);
+    });
+    vg.add(cluster);
+
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(1.18, 1.36, 24),
+      new THREE.MeshBasicMaterial({ color: drill.color, side: THREE.DoubleSide, transparent: true, opacity: 0.5 })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.06;
+    vg.add(ring);
+
+    worldGroup.add(vg);
+    oreVeins.push({
+      idx,
+      drill,
+      group: vg,
+      cluster,
+      ring,
+      baseRock,
+      x: vc.x,
+      z: vc.z,
+      hp: vc.maxHp,
+      maxHp: vc.maxHp,
+      respawnTimer: 0,
+      shake: 0
+    });
+  });
+
+  function setViewMode(mode) {
+    viewMode = mode;
+    document.querySelectorAll('.view-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.view === mode);
+    });
+    const isOrbit = mode === 'orbit';
+    document.getElementById('orbit-presets').classList.toggle('hidden', !isOrbit);
+    crosshairWrap.classList.toggle('hidden', isOrbit || !gameStarted);
+    camera.fov = isOrbit ? 44 : (mode === 'tps' ? 56 : 64);
+    camera.updateProjectionMatrix();
+    if (isOrbit && isPointerLocked && document.exitPointerLock) {
+      document.exitPointerLock();
+    }
+    fpsViewmodel.visible = gameStarted && mode === 'fps';
+    headGroup.visible = mode !== 'fps';
+    leftArm.visible = mode !== 'fps';
+    rightArm.visible = mode !== 'fps';
+    tooltip.classList.add('hidden');
+  }
+
   // Sync all 3D machine/pad visibility with state
   function syncWorldVisuals(popTarget) {
     DRILLS.forEach(d => {
@@ -1319,6 +1631,7 @@
     });
 
     droneGroup.visible = state.upgrades.drone > 0;
+    updatePickaxeTierVisual();
   }
 
   // =========================================================================
@@ -1535,6 +1848,57 @@
 
     if (!fromDrone) sfxMine(isCrit);
     updateHUD();
+  }
+
+  function strikeVein(vein) {
+    if (!vein || vein.respawnTimer > 0) return;
+    dismissHint();
+    combo = Math.min(2.0, combo + 0.09);
+    comboTimer = 1.8;
+
+    const isCrit = Math.random() < critChance();
+    vein.hp -= 1;
+    vein.shake = 1.0;
+
+    const baseHitVal = Math.max(pickaxeValue(), Math.round(vein.drill.baseValue * 0.7 * prestigeMult()));
+    const broke = vein.hp <= 0;
+    const reward = Math.round(baseHitVal * combo * (isCrit ? 3 : 1) * (broke ? 2.6 : 1));
+    recordIncome(reward);
+
+    const hitPos = new THREE.Vector3(vein.x, 1.35, vein.z);
+    spawnParticles(hitPos, isCrit ? 0xffe066 : vein.drill.color, broke ? 22 : 10, broke ? 4.8 : 3.2);
+    spawnPopup(
+      new THREE.Vector3(vein.x, 2.25, vein.z),
+      broke ? `SHATTER! +${formatMoney(reward)}` : (isCrit ? `CRIT! +${formatMoney(reward)}` : `+${formatMoney(reward)}`),
+      (broke || isCrit) ? 'crit' : '',
+      isCrit ? '#ffe066' : vein.drill.hex
+    );
+
+    // Launch a real bonus ore chunk straight onto the conveyor belt!
+    spawnOreChunk(vein.drill, (Math.random() - 0.5) * 0.5, -9.85, broke ? 1.5 : 0.7, isCrit);
+
+    if (broke) {
+      sfxVeinBreak();
+      screenShake = Math.max(screenShake, 0.24);
+      vein.respawnTimer = 6.0;
+      vein.cluster.visible = false;
+      vein.ring.material.opacity = 0.16;
+    } else {
+      sfxMine(isCrit);
+      screenShake = Math.max(screenShake, isCrit ? 0.16 : 0.06);
+      const shrink = 0.6 + 0.4 * (vein.hp / vein.maxHp);
+      vein.cluster.scale.setScalar(shrink);
+    }
+    updateHUD();
+  }
+
+  function triggerPickaxeSwing(targetHit) {
+    if (player.swingActive && player.swingTime < player.swingDuration * 0.45) return;
+    player.swingActive = true;
+    player.swingTime = 0;
+    player.swingHitDone = false;
+    player.swingTarget = targetHit || null;
+    if (!targetHit) sfxSwing();
   }
 
   function buyOrUpgradeDrill(id) {
@@ -1798,17 +2162,23 @@
   const ttDesc = document.getElementById('tt-desc');
   const ttCost = document.getElementById('tt-cost');
 
+  const crosshairWrap = document.getElementById('crosshair-wrap');
+  const crosshairEl = document.getElementById('crosshair');
+  const aimPrompt = document.getElementById('aim-prompt');
+  const pointerLockBtn = document.getElementById('btn-pointer-lock');
+
   let isDragging = false;
   let dragDistance = 0;
   let lastX = 0, lastY = 0;
   const keys = {};
 
-  function getInteractiveHit(clientX, clientY) {
+  function getInteractiveHit(clientX, clientY, maxDist) {
     pointer.x = (clientX / window.innerWidth) * 2 - 1;
     pointer.y = -(clientY / window.innerHeight) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
     const hits = raycaster.intersectObjects(interactables, false);
     for (const h of hits) {
+      if (maxDist && h.distance > maxDist) continue;
       let node = h.object;
       let vis = true;
       while (node) {
@@ -1820,8 +2190,101 @@
     return null;
   }
 
+  function getCrosshairHit() {
+    raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+    const reach = viewMode === 'tps' ? 12.5 : 8.8;
+    const hits = raycaster.intersectObjects(interactables, false);
+    for (const h of hits) {
+      if (h.distance > reach) continue;
+      let node = h.object;
+      let vis = true;
+      while (node) {
+        if (!node.visible) { vis = false; break; }
+        node = node.parent;
+      }
+      if (vis) return h.object;
+    }
+    return null;
+  }
+
+  function handleTargetAction(hit) {
+    if (!hit) {
+      if (viewMode !== 'orbit') triggerPickaxeSwing(null);
+      return;
+    }
+    const d = hit.userData;
+    if (d.interactType === 'quarry') {
+      if (viewMode !== 'orbit') triggerPickaxeSwing(hit);
+      else mineQuarry(false);
+    } else if (d.interactType === 'vein') {
+      const vein = oreVeins[d.veinIdx];
+      if (vein && vein.respawnTimer <= 0) {
+        if (viewMode !== 'orbit') triggerPickaxeSwing(hit);
+        else strikeVein(vein);
+      }
+    } else if (d.interactType === 'pad') {
+      if (d.padType === 'drill') buyOrUpgradeDrill(d.id);
+      else if (d.padType === 'processor') buyProcessor(d.id);
+    } else if (d.interactType === 'drill') {
+      buyOrUpgradeDrill(d.id);
+    }
+  }
+
+  function getPromptForHit(hit) {
+    if (!hit) return null;
+    const d = hit.userData;
+    if (d.interactType === 'quarry') {
+      return { text: `⛏ Quarry Crystal — Click (+${formatMoney(pickaxeValue())})`, ok: true };
+    }
+    if (d.interactType === 'vein') {
+      const v = oreVeins[d.veinIdx];
+      if (!v || v.respawnTimer > 0) return null;
+      return { text: `⛏ ${v.drill.oreName} Vein [${v.hp}/${v.maxHp}] — Click`, ok: true };
+    }
+    if (d.interactType === 'pad' && d.padType === 'drill') {
+      const drill = DRILLS.find(x => x.id === d.id);
+      const cost = drillCost(drill);
+      return { text: `Build ${drill.name} — ${formatMoney(cost)} [Click / E]`, ok: state.cash >= cost };
+    }
+    if (d.interactType === 'pad' && d.padType === 'processor') {
+      const proc = PROCESSORS.find(x => x.id === d.id);
+      return { text: `Build ${proc.name} (×${proc.mult}) — ${formatMoney(proc.cost)} [Click / E]`, ok: state.cash >= proc.cost };
+    }
+    if (d.interactType === 'drill') {
+      const drill = DRILLS.find(x => x.id === d.id);
+      const cost = drillCost(drill);
+      return { text: `Upgrade ${drill.name} Lv ${state.drillLevels[d.id]} — ${formatMoney(cost)} [E]`, ok: state.cash >= cost };
+    }
+    return null;
+  }
+
+  function togglePointerLock() {
+    if (viewMode === 'orbit') {
+      setViewMode('fps');
+    }
+    if (document.pointerLockElement === canvas) {
+      if (document.exitPointerLock) document.exitPointerLock();
+    } else if (canvas.requestPointerLock) {
+      try { canvas.requestPointerLock(); } catch (err) {}
+    }
+  }
+
+  document.addEventListener('pointerlockchange', () => {
+    isPointerLocked = document.pointerLockElement === canvas;
+    pointerLockBtn.classList.toggle('locked', isPointerLocked);
+    pointerLockBtn.textContent = isPointerLocked ? 'Unlocked (Esc)' : 'Mouse Look';
+    if (isPointerLocked) {
+      tooltip.classList.add('hidden');
+      showToast('FPS Mouse Look ON — Move mouse to aim, Click to mine, Esc to unlock.');
+    }
+  });
+
   canvas.addEventListener('pointerdown', e => {
     if (!gameStarted) return;
+    if (isPointerLocked) {
+      if (e.button === 0) handleTargetAction(getCrosshairHit());
+      return;
+    }
     isDragging = true;
     dragDistance = 0;
     lastX = e.clientX;
@@ -1831,6 +2294,14 @@
 
   canvas.addEventListener('pointermove', e => {
     if (!gameStarted) return;
+
+    // Smooth FPS / TPS look when pointer locked!
+    if (isPointerLocked && viewMode !== 'orbit') {
+      player.yaw -= e.movementX * 0.0026;
+      player.pitch = Math.max(-1.22, Math.min(1.08, player.pitch - e.movementY * 0.0024));
+      return;
+    }
+
     if (isDragging) {
       const dx = e.clientX - lastX;
       const dy = e.clientY - lastY;
@@ -1838,8 +2309,12 @@
       lastX = e.clientX;
       lastY = e.clientY;
 
-      if (e.buttons === 2) {
-        // Right-drag pan
+      if (viewMode !== 'orbit') {
+        // Effortless drag-to-look without pointer lock!
+        player.yaw -= dx * 0.0052;
+        player.pitch = Math.max(-1.22, Math.min(1.08, player.pitch - dy * 0.0046));
+      } else if (e.buttons === 2) {
+        // Right-drag pan in overview mode
         const right = new THREE.Vector3();
         camera.getWorldDirection(right);
         right.y = 0;
@@ -1857,8 +2332,8 @@
       return;
     }
 
-    // Hover raycast for cursor & tooltip
-    const hit = getInteractiveHit(e.clientX, e.clientY);
+    // Hover raycast for cursor & tooltip (only in orbit mode or free cursor)
+    const hit = viewMode === 'orbit' ? getInteractiveHit(e.clientX, e.clientY) : null;
     if (hit) {
       canvas.classList.add('pointer-hover');
       const d = hit.userData;
@@ -1866,6 +2341,12 @@
         ttTitle.textContent = '⛏ Quarry Crystal Core';
         ttDesc.textContent = 'Click to strike & spawn bonus ore';
         ttCost.textContent = '+' + formatMoney(pickaxeValue()) + ' / click';
+        ttCost.className = 'tt-cost';
+      } else if (d.interactType === 'vein') {
+        const vein = oreVeins[d.veinIdx];
+        ttTitle.textContent = `⛏ ${vein.drill.oreName} Ore Vein`;
+        ttDesc.textContent = `HP ${vein.hp}/${vein.maxHp} · Breaks for bonus ore!`;
+        ttCost.textContent = 'Click to mine';
         ttCost.className = 'tt-cost';
       } else if (d.interactType === 'pad' && d.padType === 'drill') {
         const drill = DRILLS.find(x => x.id === d.id);
@@ -1898,21 +2379,16 @@
   });
 
   canvas.addEventListener('pointerup', e => {
-    if (!gameStarted) return;
+    if (!gameStarted || isPointerLocked) return;
     isDragging = false;
     try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
     if (dragDistance < 8 && e.button === 0) {
-      const hit = getInteractiveHit(e.clientX, e.clientY);
-      if (hit) {
-        const d = hit.userData;
-        if (d.interactType === 'quarry') {
-          mineQuarry(false);
-        } else if (d.interactType === 'pad') {
-          if (d.padType === 'drill') buyOrUpgradeDrill(d.id);
-          else if (d.padType === 'processor') buyProcessor(d.id);
-        } else if (d.interactType === 'drill') {
-          buyOrUpgradeDrill(d.id);
-        }
+      if (viewMode === 'orbit') {
+        handleTargetAction(getInteractiveHit(e.clientX, e.clientY));
+      } else {
+        // Prefer exact crosshair target; fallback to cursor click target!
+        const target = getInteractiveHit(e.clientX, e.clientY, 12.5) || getCrosshairHit();
+        handleTargetAction(target);
       }
     }
   });
@@ -1930,11 +2406,47 @@
     if (!gameStarted) return;
     if (e.code === 'Space') {
       e.preventDefault();
-      mineQuarry(false);
-    } else if (e.code === 'Digit1') applyCameraPreset('overview');
-    else if (e.code === 'Digit2') applyCameraPreset('quarry');
-    else if (e.code === 'Digit3') applyCameraPreset('belt');
-    else if (e.code === 'Digit4') applyCameraPreset('furnace');
+      if (viewMode !== 'orbit') {
+        if (player.grounded) {
+          player.velY = 8.4;
+          player.grounded = false;
+          sfxJump();
+          spawnParticles(new THREE.Vector3(player.pos.x, 0.12, player.pos.z), 0xe2e8f0, 5, 1.8);
+        }
+      } else {
+        mineQuarry(false);
+      }
+    } else if (e.code === 'KeyV') {
+      const next = viewMode === 'fps' ? 'tps' : (viewMode === 'tps' ? 'orbit' : 'fps');
+      setViewMode(next);
+      showToast(next === 'fps' ? '1st-Person Stickman View' : (next === 'tps' ? '3rd-Person Stickman View' : 'Island Overview'));
+    } else if (e.code === 'KeyF') {
+      if (viewMode !== 'orbit') handleTargetAction(getCrosshairHit());
+      else mineQuarry(false);
+    } else if (e.code === 'KeyL') {
+      togglePointerLock();
+    } else if (e.code === 'KeyE' && viewMode !== 'orbit') {
+      const hit = getCrosshairHit();
+      if (hit) handleTargetAction(hit);
+      else {
+        // Check nearest unlocked pad within 3.6 units
+        for (const d of DRILLS) {
+          if (state.drillLevels[d.id] === 0 && Math.hypot(player.pos.x - d.side * 3.85, player.pos.z - d.z) < 3.8) {
+            buyOrUpgradeDrill(d.id);
+            break;
+          }
+        }
+        for (const p of PROCESSORS) {
+          if (!state.processors[p.id] && Math.hypot(player.pos.x + 2.9, player.pos.z - p.z) < 3.8) {
+            buyProcessor(p.id);
+            break;
+          }
+        }
+      }
+    } else if (e.code === 'Digit1' && viewMode === 'orbit') applyCameraPreset('overview');
+    else if (e.code === 'Digit2' && viewMode === 'orbit') applyCameraPreset('quarry');
+    else if (e.code === 'Digit3' && viewMode === 'orbit') applyCameraPreset('belt');
+    else if (e.code === 'Digit4' && viewMode === 'orbit') applyCameraPreset('furnace');
   });
   window.addEventListener('keyup', e => { keys[e.code] = false; });
 
@@ -1956,11 +2468,17 @@
     if (state.hintDismissed) {
       document.getElementById('hint-pill').classList.add('faded');
     }
-    applyCameraPreset('overview');
+    setViewMode('fps');
     syncWorldVisuals();
     renderDock();
     updateHUD();
   });
+
+  document.querySelectorAll('.view-btn').forEach(btn => {
+    btn.addEventListener('click', () => setViewMode(btn.dataset.view));
+  });
+
+  pointerLockBtn.addEventListener('click', togglePointerLock);
 
   document.querySelectorAll('.cam-btn').forEach(btn => {
     btn.addEventListener('click', () => applyCameraPreset(btn.dataset.cam));
@@ -1981,7 +2499,10 @@
     document.getElementById('btn-dock-toggle').textContent = shell.classList.contains('collapsed') ? '▴' : '▾';
   });
 
-  document.getElementById('btn-mine-quick').addEventListener('click', () => mineQuarry(false));
+  document.getElementById('btn-mine-quick').addEventListener('click', () => {
+    if (viewMode !== 'orbit') handleTargetAction(getCrosshairHit());
+    else mineQuarry(false);
+  });
 
   const soundBtn = document.getElementById('btn-sound');
   soundBtn.textContent = state.soundOn ? '🔊' : '🔇';
@@ -2263,12 +2784,187 @@
       }
     }
 
-    // Camera keyboard pan & title orbit
+    // Camera, stickman player physics, veins & pickaxe animations
+    // Update respawnable ore veins
+    for (const vein of oreVeins) {
+      if (vein.respawnTimer > 0) {
+        vein.respawnTimer -= dt;
+        if (vein.respawnTimer <= 0) {
+          vein.hp = vein.maxHp;
+          vein.cluster.visible = true;
+          vein.cluster.scale.setScalar(0.15);
+          animatedPopups.push({ obj: vein.cluster, t: 0 });
+          vein.ring.material.opacity = 0.52;
+        }
+      } else {
+        vein.shake = Math.max(0, vein.shake - dt * 5.2);
+        const s = Math.sin(vein.shake * Math.PI * 3) * 0.14 * vein.shake;
+        vein.cluster.position.set(s, 0, 0);
+        vein.ring.material.opacity = 0.38 + Math.sin(elapsed * 3.5 + vein.idx) * 0.14;
+      }
+    }
+
+    // Update stickman movement & pickaxe swing
+    let moving = false;
+    if (gameStarted && viewMode !== 'orbit') {
+      const moveSpeed = 7.4;
+      let moveF = 0, moveR = 0;
+      if (keys.KeyW || keys.ArrowUp) moveF += 1;
+      if (keys.KeyS || keys.ArrowDown) moveF -= 1;
+      if (keys.KeyD || keys.ArrowRight) moveR += 1;
+      if (keys.KeyA || keys.ArrowLeft) moveR -= 1;
+
+      if (moveF !== 0 || moveR !== 0) {
+        moving = true;
+        dismissHint();
+        const len = Math.hypot(moveF, moveR);
+        moveF /= len; moveR /= len;
+        const fx = -Math.sin(player.yaw);
+        const fz = -Math.cos(player.yaw);
+        const rx = Math.cos(player.yaw);
+        const rz = -Math.sin(player.yaw);
+        player.pos.x += (fx * moveF + rx * moveR) * moveSpeed * dt;
+        player.pos.z += (fz * moveF + rz * moveR) * moveSpeed * dt;
+        player.walkPhase += dt * 11.5;
+
+        player.stepTimer -= dt;
+        if (player.grounded && player.stepTimer <= 0) {
+          player.stepTimer = 0.34;
+          spawnParticles(new THREE.Vector3(player.pos.x, 0.08, player.pos.z), 0xdce6f0, 2, 0.9);
+        }
+      }
+
+      // Gravity & jump
+      const wasGrounded = player.grounded;
+      player.velY -= 21.5 * dt;
+      player.pos.y += player.velY * dt;
+      if (player.pos.y <= 0) {
+        player.pos.y = 0;
+        if (!wasGrounded && player.velY < -3) {
+          spawnParticles(new THREE.Vector3(player.pos.x, 0.08, player.pos.z), 0xe2e8f0, 5, 1.5);
+        }
+        player.velY = 0;
+        player.grounded = true;
+      }
+
+      // Keep stickman on the island deck
+      player.pos.x = Math.max(-12.4, Math.min(12.4, player.pos.x));
+      player.pos.z = Math.max(-13.4, Math.min(12.8, player.pos.z));
+
+      // Gentle push-out from quarry mound
+      const qdx = player.pos.x;
+      const qdz = player.pos.z + 11.9;
+      const qDist = Math.hypot(qdx, qdz);
+      if (qDist < 3.1 && qDist > 0.001) {
+        player.pos.x = (qdx / qDist) * 3.1;
+        player.pos.z = -11.9 + (qdz / qDist) * 3.1;
+      }
+
+      // Gentle push-out from conveyor belt spine
+      if (Math.abs(player.pos.x) < 1.85 && player.pos.z > -10.3 && player.pos.z < 10.2) {
+        player.pos.x = player.pos.x >= 0 ? 1.85 : -1.85;
+      }
+
+      // Gentle push-out from furnace block
+      if (Math.abs(player.pos.x) < 2.8 && player.pos.z > 9.1 && player.pos.z < 13.0) {
+        player.pos.x = player.pos.x >= 0 ? 2.8 : -2.8;
+      }
+    }
+
+    // Pickaxe swing animation & impact timing
+    let swingAngle = 0;
+    if (player.swingActive) {
+      player.swingTime += dt;
+      const p = player.swingTime / player.swingDuration;
+      if (p < 0.25) {
+        swingAngle = -0.65 * (p / 0.25); // wind up back
+      } else if (p < 0.56) {
+        const t = (p - 0.25) / 0.31;
+        swingAngle = -0.65 + 1.95 * t; // fast chop down!
+        if (!player.swingHitDone && t >= 0.45) {
+          player.swingHitDone = true;
+          if (player.swingTarget) {
+            const d = player.swingTarget.userData;
+            if (d.interactType === 'quarry') mineQuarry(false);
+            else if (d.interactType === 'vein') strikeVein(oreVeins[d.veinIdx]);
+          }
+        }
+      } else if (p < 1.0) {
+        const t = (p - 0.56) / 0.44;
+        swingAngle = 1.3 * (1 - t); // spring recover
+      } else {
+        player.swingActive = false;
+        swingAngle = 0;
+      }
+    }
+
+    // Animate 3D stickman rig
+    stickman.position.copy(player.pos);
+    stickman.rotation.y = player.yaw;
+    const bob = moving && player.grounded ? Math.abs(Math.sin(player.walkPhase)) * 0.08 : Math.sin(elapsed * 2.5) * 0.02;
+    stickBody.position.y = bob;
+
+    const legSwing = moving && player.grounded ? Math.sin(player.walkPhase) * 0.72 : (player.grounded ? 0 : 0.35);
+    leftLeg.rotation.x = legSwing;
+    rightLeg.rotation.x = -legSwing;
+    leftArm.rotation.x = -legSwing * 0.65;
+    rightArm.rotation.x = swingAngle > 0 || player.swingActive ? -swingAngle * 1.15 - 0.35 : legSwing * 0.55;
+
+    // Animate FPS camera-attached stickman arms + pickaxe viewmodel
+    const fpBobX = moving && player.grounded ? Math.sin(player.walkPhase) * 0.024 : 0;
+    const fpBobY = moving && player.grounded ? Math.abs(Math.cos(player.walkPhase)) * 0.028 : Math.sin(elapsed * 2.2) * 0.008;
+    fpRightPivot.position.set(0.42 + fpBobX, -0.38 - fpBobY, -0.56 + (swingAngle > 0 ? -0.1 : 0));
+    fpRightPivot.rotation.set(-swingAngle * 0.95, 0, swingAngle * 0.2);
+    fpLeftArm.position.set(-0.42 - fpBobX * 0.6, -0.39 - fpBobY * 0.8, -0.58);
+
+    // Subtle screen shake
+    let sx = 0, sy = 0;
+    if (screenShake > 0) {
+      screenShake = Math.max(0, screenShake - dt * 1.6);
+      sx = (Math.random() - 0.5) * screenShake;
+      sy = (Math.random() - 0.5) * screenShake;
+    }
+
     if (!gameStarted) {
+      fpsViewmodel.visible = false;
+      headGroup.visible = true;
+      leftArm.visible = true;
+      rightArm.visible = true;
       camState.goalTheta += dt * 0.14;
       camState.goalPhi = 0.94;
       camState.goalRadius = 29.5;
+      const lerpK = 1 - Math.exp(-8.5 * dt);
+      camState.theta += (camState.goalTheta - camState.theta) * lerpK;
+      camState.phi += (camState.goalPhi - camState.phi) * lerpK;
+      camState.radius += (camState.goalRadius - camState.radius) * lerpK;
+      camState.target.lerp(camState.goalTarget, lerpK);
+      camera.position.set(
+        camState.target.x + camState.radius * Math.sin(camState.phi) * Math.sin(camState.theta),
+        camState.target.y + camState.radius * Math.cos(camState.phi),
+        camState.target.z + camState.radius * Math.sin(camState.phi) * Math.cos(camState.theta)
+      );
+      camera.lookAt(camState.target);
+    } else if (viewMode === 'fps') {
+      fpsViewmodel.visible = true;
+      camera.position.set(
+        player.pos.x + sx * 0.4,
+        player.pos.y + 1.68 + bob * 0.7 + sy * 0.4,
+        player.pos.z
+      );
+      camera.rotation.order = 'YXZ';
+      camera.rotation.y = player.yaw;
+      camera.rotation.x = player.pitch;
+      camera.rotation.z = 0;
+    } else if (viewMode === 'tps') {
+      fpsViewmodel.visible = false;
+      const dist = 5.4;
+      const camX = player.pos.x + Math.sin(player.yaw) * Math.cos(player.pitch * 0.65) * dist + sx * 0.5;
+      const camY = Math.max(0.8, player.pos.y + 2.35 - Math.sin(player.pitch * 0.75) * 3.1 + sy * 0.5);
+      const camZ = player.pos.z + Math.cos(player.yaw) * Math.cos(player.pitch * 0.65) * dist;
+      camera.position.set(camX, camY, camZ);
+      camera.lookAt(player.pos.x, player.pos.y + 1.5, player.pos.z);
     } else {
+      fpsViewmodel.visible = false;
       const panSpeed = 9.5 * dt;
       const forward = new THREE.Vector3();
       camera.getWorldDirection(forward);
@@ -2283,28 +2979,34 @@
       if (keys.KeyE) camState.goalTheta += dt * 1.4;
       camState.goalTarget.x = Math.max(-11, Math.min(11, camState.goalTarget.x));
       camState.goalTarget.z = Math.max(-13, Math.min(13, camState.goalTarget.z));
+
+      const lerpK = 1 - Math.exp(-8.5 * dt);
+      camState.theta += (camState.goalTheta - camState.theta) * lerpK;
+      camState.phi += (camState.goalPhi - camState.phi) * lerpK;
+      camState.radius += (camState.goalRadius - camState.radius) * lerpK;
+      camState.target.lerp(camState.goalTarget, lerpK);
+
+      camera.position.set(
+        camState.target.x + camState.radius * Math.sin(camState.phi) * Math.sin(camState.theta) + sx,
+        camState.target.y + camState.radius * Math.cos(camState.phi) + sy,
+        camState.target.z + camState.radius * Math.sin(camState.phi) * Math.cos(camState.theta)
+      );
+      camera.lookAt(camState.target);
     }
 
-    // Smoothly interpolate camera spherical coordinates
-    const lerpK = 1 - Math.exp(-8.5 * dt);
-    camState.theta += (camState.goalTheta - camState.theta) * lerpK;
-    camState.phi += (camState.goalPhi - camState.phi) * lerpK;
-    camState.radius += (camState.goalRadius - camState.radius) * lerpK;
-    camState.target.lerp(camState.goalTarget, lerpK);
-
-    let sx = 0, sy = 0;
-    if (screenShake > 0) {
-      screenShake = Math.max(0, screenShake - dt * 1.6);
-      sx = (Math.random() - 0.5) * screenShake;
-      sy = (Math.random() - 0.5) * screenShake;
+    // Update center crosshair aim prompt in FPS / TPS modes
+    if (gameStarted && viewMode !== 'orbit') {
+      const aimHit = getCrosshairHit();
+      const prompt = getPromptForHit(aimHit);
+      crosshairEl.classList.toggle('active-target', !!prompt);
+      if (prompt) {
+        aimPrompt.textContent = prompt.text;
+        aimPrompt.style.color = prompt.ok ? '#f8fafc' : '#fca5a5';
+        aimPrompt.classList.remove('hidden');
+      } else {
+        aimPrompt.classList.add('hidden');
+      }
     }
-
-    camera.position.set(
-      camState.target.x + camState.radius * Math.sin(camState.phi) * Math.sin(camState.theta) + sx,
-      camState.target.y + camState.radius * Math.cos(camState.phi) + sy,
-      camState.target.z + camState.radius * Math.sin(camState.phi) * Math.cos(camState.theta)
-    );
-    camera.lookAt(camState.target);
 
     // Periodic HUD refresh
     hudTimer += dt;

@@ -12,6 +12,12 @@
   <!-- Crisp projected floating value popups -->
   <div id="popup-layer" aria-hidden="true"></div>
 
+  <!-- FPS/TPS Center Crosshair & Aim Prompt -->
+  <div id="crosshair-wrap" class="crosshair-wrap hidden" aria-hidden="true">
+    <div id="crosshair" class="crosshair"></div>
+    <div id="aim-prompt" class="aim-prompt hidden"></div>
+  </div>
+
   <!-- Hover tooltip for 3D pads / quarry core -->
   <div id="world-tooltip" class="hidden" aria-hidden="true">
     <div id="tt-title" class="tt-title"></div>
@@ -25,21 +31,21 @@
   <!-- Title Overlay (floats over the live 3D island) -->
   <section id="title-screen" class="title-screen">
     <div class="title-card">
-      <div class="title-badge">3D MINING EMPIRE</div>
+      <div class="title-badge">STICKMAN FPS BRANCH · TEST BUILD</div>
       <h1 class="game-title">TYCOON <span>OF ORES</span></h1>
-      <p class="title-sub">Mine rare veins, chain glowing processors, and build a sky-island ore factory.</p>
+      <p class="title-sub">Control your 3D stickman miner in first-person, smash glowing ore veins, and grow a sky-island factory.</p>
       <div class="title-actions">
         <button id="btn-play" class="btn-primary">
           <span class="btn-icon">⛏</span>
-          <span id="btn-play-label">PLAY</span>
+          <span id="btn-play-label">PLAY FPS</span>
         </button>
       </div>
       <div class="title-controls">
-        <span>Click quarry to mine</span>
+        <span>WASD to walk · Space to jump</span>
         <span>•</span>
-        <span>Click glowing pads to build</span>
+        <span>Click to swing pickaxe</span>
         <span>•</span>
-        <span>Drag to orbit · Scroll to zoom</span>
+        <span>V: 1st / 3rd / Overview</span>
       </div>
     </div>
   </section>
@@ -69,13 +75,19 @@
 
     <!-- Top Right Utility Controls -->
     <div class="hud-top-right">
-      <div class="cam-group" role="group" aria-label="Camera views">
+      <div class="cam-group" role="group" aria-label="View mode">
+        <button class="view-btn active" data-view="fps" title="1st-Person Stickman (V)">1st Person</button>
+        <button class="view-btn" data-view="tps" title="3rd-Person Stickman (V)">3rd Person</button>
+        <button class="view-btn" data-view="orbit" title="Island Overview (V)">Overview</button>
+      </div>
+      <div class="cam-group hidden" id="orbit-presets" role="group" aria-label="Camera views">
         <button class="cam-btn active" data-cam="overview" title="Overview (1)">Island</button>
         <button class="cam-btn" data-cam="quarry" title="Quarry (2)">Quarry</button>
         <button class="cam-btn" data-cam="belt" title="Factory Belt (3)">Belt</button>
         <button class="cam-btn" data-cam="furnace" title="Smelter Core (4)">Furnace</button>
       </div>
       <div class="util-group">
+        <button id="btn-pointer-lock" class="util-btn" title="Lock mouse for FPS look (L)">Mouse Look</button>
         <button id="btn-rebirth" class="util-btn rebirth-btn" title="Rebirth / Ascension">
           ★ <span id="rebirth-btn-label">Rebirth</span>
         </button>
@@ -86,7 +98,7 @@
 
     <!-- First-run hint pill -->
     <div id="hint-pill" class="hint-pill">
-      Click the glowing <strong>Quarry Crystal</strong> to mine · Click green pads to build machines · <strong>Drag</strong> to orbit
+      <strong>WASD</strong> walk · <strong>Space</strong> jump · <strong>Click</strong> swing pickaxe · <strong>Drag</strong> or <strong>Mouse Look (L)</strong> to look · <strong>V</strong> switch view
     </div>
 
     <!-- Compact Mine Button + Bottom Dock -->
@@ -99,8 +111,8 @@
             <button class="dock-tab" data-tab="upgrades" role="tab">Upgrades <span class="tab-badge" id="badge-upgrades"></span></button>
           </div>
           <div class="dock-right-actions">
-            <button id="btn-mine-quick" class="mine-quick-btn" title="Strike Quarry (Space)">
-              ⛏ MINE <span id="mine-power-tag">+$5</span>
+            <button id="btn-mine-quick" class="mine-quick-btn" title="Swing Pickaxe (Click / F)">
+              ⛏ SWING <span id="mine-power-tag">+$5</span>
             </button>
             <button id="btn-dock-toggle" class="dock-toggle" title="Collapse/Expand">▾</button>
           </div>
