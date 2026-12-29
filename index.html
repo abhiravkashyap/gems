@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Tycoon of Ores — 3D Mining Tycoon</title>
+  <title>Tycoon of Ores — Stickman Mining</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <canvas id="scene"></canvas>
 
-  <!-- Crisp projected floating value popups -->
+  <!-- Crisp projected floating popups -->
   <div id="popup-layer" aria-hidden="true"></div>
 
   <!-- FPS/TPS Center Crosshair & Aim Prompt -->
@@ -18,7 +18,7 @@
     <div id="aim-prompt" class="aim-prompt hidden"></div>
   </div>
 
-  <!-- Hover tooltip for 3D pads / quarry core -->
+  <!-- Hover tooltip in Overview mode -->
   <div id="world-tooltip" class="hidden" aria-hidden="true">
     <div id="tt-title" class="tt-title"></div>
     <div id="tt-desc" class="tt-desc"></div>
@@ -28,48 +28,53 @@
   <!-- Toast notifications -->
   <div id="toast-container" aria-live="polite"></div>
 
-  <!-- Title Overlay (floats over the live 3D island) -->
+  <!-- Title Overlay -->
   <section id="title-screen" class="title-screen">
     <div class="title-card">
       <div class="title-badge">STICKMAN FPS BRANCH · TEST BUILD</div>
       <h1 class="game-title">TYCOON <span>OF ORES</span></h1>
-      <p class="title-sub">Control your 3D stickman miner in first-person, smash glowing ore veins, and grow a sky-island factory.</p>
+      <p class="title-sub">Start with a Wooden Pickaxe, explore the flat meadow, mine 6 rare ore tiers, and craft stronger pickaxes at the Crafting Bench to unlock <strong>Rainbow Ruby</strong>.</p>
       <div class="title-actions">
         <button id="btn-play" class="btn-primary">
           <span class="btn-icon">⛏</span>
-          <span id="btn-play-label">PLAY FPS</span>
+          <span id="btn-play-label">PLAY</span>
         </button>
       </div>
       <div class="title-controls">
-        <span>WASD to walk · Space to jump</span>
+        <span>WASD walk · Space jump</span>
         <span>•</span>
-        <span>Click to swing pickaxe</span>
+        <span>Click mine ore</span>
         <span>•</span>
-        <span>V: 1st / 3rd / Overview</span>
+        <span>E / C craft pickaxe</span>
+        <span>•</span>
+        <span>V camera · H home</span>
       </div>
     </div>
   </section>
 
   <!-- Active HUD -->
   <div id="hud" class="hud hidden">
-    <!-- Top Left Stats -->
+    <!-- Top Left: Cash + Equipped Pickaxe + Ore Inventory -->
     <div class="hud-top-left">
-      <div class="stat-card cash-card">
-        <div class="stat-label">CASH</div>
-        <div class="stat-value" id="stat-cash">$0</div>
-        <div class="stat-rate" id="stat-rate">+$0/s</div>
+      <div class="cash-pill-card">
+        <div class="cash-label">WALLET</div>
+        <div class="cash-value" id="stat-cash">$0</div>
       </div>
+
+      <div class="pick-card" id="pick-card">
+        <div class="pick-swatch" id="pick-swatch"></div>
+        <div class="pick-meta">
+          <div class="pick-label">EQUIPPED PICKAXE</div>
+          <div class="pick-name" id="stat-pick-name">Wooden Pickaxe</div>
+          <div class="pick-sub" id="stat-pick-unlocks">Mines: Stone</div>
+        </div>
+      </div>
+
+      <div class="inv-grid" id="inv-grid" aria-label="Ore inventory"></div>
+
       <div class="mini-stats">
-        <div class="mini-pill">
-          <span class="pill-dot ore-dot"></span>
-          <span id="stat-ores">0</span> ores
-        </div>
-        <div class="mini-pill prestige-pill" id="prestige-pill">
-          <span>★</span> <span id="stat-mult">×1</span>
-        </div>
-        <div class="mini-pill" id="combo-pill" style="display:none">
-          <span>🔥</span> <span id="stat-combo">×1.0</span>
-        </div>
+        <div class="mini-pill">⛏ <span id="stat-mined">0</span> mined</div>
+        <div class="mini-pill" id="combo-pill" style="display:none">🔥 <span id="stat-combo">×1.0</span></div>
       </div>
     </div>
 
@@ -78,68 +83,79 @@
       <div class="cam-group" role="group" aria-label="View mode">
         <button class="view-btn active" data-view="fps" title="1st-Person Stickman (V)">1st Person</button>
         <button class="view-btn" data-view="tps" title="3rd-Person Stickman (V)">3rd Person</button>
-        <button class="view-btn" data-view="orbit" title="Island Overview (V)">Overview</button>
-      </div>
-      <div class="cam-group hidden" id="orbit-presets" role="group" aria-label="Camera views">
-        <button class="cam-btn active" data-cam="overview" title="Overview (1)">Island</button>
-        <button class="cam-btn" data-cam="quarry" title="Quarry (2)">Quarry</button>
-        <button class="cam-btn" data-cam="belt" title="Factory Belt (3)">Belt</button>
-        <button class="cam-btn" data-cam="furnace" title="Smelter Core (4)">Furnace</button>
+        <button class="view-btn" data-view="orbit" title="Map Overview (V)">Overview</button>
       </div>
       <div class="util-group">
-        <button id="btn-pointer-lock" class="util-btn" title="Lock mouse for FPS look (L)">Mouse Look</button>
-        <button id="btn-rebirth" class="util-btn rebirth-btn" title="Rebirth / Ascension">
-          ★ <span id="rebirth-btn-label">Rebirth</span>
+        <button id="btn-sell-open" class="util-btn sell-btn" title="Sell Ores to Villager (X)">
+          💰 Sell
         </button>
+        <button id="btn-craft-open" class="util-btn craft-btn" title="Open Crafting Bench (C)">
+          ⚒ Craft <span id="craft-ready-dot" class="craft-dot hidden"></span>
+        </button>
+        <button id="btn-home" class="util-btn" title="Return to Crafting Bench (H)">Home</button>
+        <button id="btn-pointer-lock" class="util-btn" title="Lock mouse for FPS look (L)">Mouse Look</button>
         <button id="btn-sound" class="util-btn icon-btn" title="Toggle Sound" aria-label="Toggle sound">🔊</button>
         <button id="btn-reset" class="util-btn icon-btn" title="Reset Save" aria-label="Reset save">↺</button>
       </div>
     </div>
 
-    <!-- First-run hint pill -->
+    <!-- Hint pill -->
     <div id="hint-pill" class="hint-pill">
-      <strong>WASD</strong> walk · <strong>Space</strong> jump · <strong>Click</strong> mine surface ores · Find <strong>🌈 Ruby</strong> beacons · <strong>H</strong> Home · <strong>V</strong> View
+      Mine <strong>Stone</strong> · Sell ores to the <strong>Villager (X / E)</strong> · Upgrade at the <strong>Crafting Bench (C / E)</strong> · <strong>H</strong> Home
     </div>
 
-    <!-- Compact Mine Button + Bottom Dock -->
+    <!-- Quick Bottom Action Bar -->
     <div class="hud-bottom">
-      <div class="dock-shell">
-        <div class="dock-header">
-          <div class="dock-tabs" role="tablist">
-            <button class="dock-tab active" data-tab="drills" role="tab">Drills <span class="tab-badge" id="badge-drills"></span></button>
-            <button class="dock-tab" data-tab="processors" role="tab">Processors <span class="tab-badge" id="badge-processors"></span></button>
-            <button class="dock-tab" data-tab="upgrades" role="tab">Upgrades <span class="tab-badge" id="badge-upgrades"></span></button>
-          </div>
-          <div class="dock-right-actions">
-            <button id="btn-mine-quick" class="mine-quick-btn" title="Swing Pickaxe (Click / F)">
-              ⛏ SWING <span id="mine-power-tag">+$5</span>
-            </button>
-            <button id="btn-dock-toggle" class="dock-toggle" title="Collapse/Expand">▾</button>
-          </div>
-        </div>
-        <div id="dock-cards" class="dock-cards"></div>
+      <div class="quick-bar">
+        <span class="qb-tip"><strong>WASD</strong> Move</span>
+        <span class="qb-sep">·</span>
+        <span class="qb-tip"><strong>Space</strong> Jump</span>
+        <span class="qb-sep">·</span>
+        <span class="qb-tip"><strong>Click / F</strong> Swing</span>
+        <span class="qb-sep">·</span>
+        <span class="qb-tip"><strong>V</strong> View</span>
+        <button id="btn-sell-quick" class="sell-quick-btn">💰 VILLAGER (X)</button>
+        <button id="btn-craft-quick" class="craft-quick-btn">⚒ CRAFT BENCH (C)</button>
       </div>
     </div>
   </div>
 
-  <!-- Rebirth Confirmation Modal -->
-  <div id="rebirth-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="rebirth-title">
-    <div class="modal-card">
-      <div class="modal-badge">ASCENSION CORE</div>
-      <h2 id="rebirth-title">REBIRTH FACTORY</h2>
-      <p class="modal-desc">
-        Reset your machines and cash to earn permanent <strong>Prestige Stars</strong> that multiply every ore's value forever!
-      </p>
-      <div class="rebirth-stats">
-        <div class="rb-row"><span>Lifetime Earnings</span><strong id="rb-lifetime">$0</strong></div>
-        <div class="rb-row"><span>Goal for next Rebirth</span><strong id="rb-goal">$25,000</strong></div>
-        <div class="rb-row"><span>Current Multiplier</span><strong id="rb-cur-mult">×1</strong></div>
-        <div class="rb-row highlight"><span>After Rebirth</span><strong id="rb-next-mult">×2</strong></div>
+  <!-- Villager Ore Shop Modal -->
+  <div id="sell-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="sell-title">
+    <div class="modal-card sell-modal-card">
+      <div class="craft-header">
+        <div>
+          <div class="modal-badge emerald">ORE TRADER · VILLAGER</div>
+          <h2 id="sell-title">Sell Your Ores</h2>
+          <p class="modal-desc">"Hrmm! Trade your mined ores for cash to upgrade your pickaxe at the Crafting Bench."</p>
+        </div>
+        <button id="btn-sell-close" class="close-btn" aria-label="Close villager shop">✕</button>
       </div>
-      <div class="modal-actions">
-        <button id="btn-rb-cancel" class="btn-secondary">Cancel</button>
-        <button id="btn-rb-confirm" class="btn-primary">★ REBIRTH NOW</button>
+      <div class="sell-wallet-bar">
+        <span>Your Cash</span>
+        <strong id="sell-wallet">$0</strong>
       </div>
+      <div id="sell-list" class="sell-list"></div>
+      <div class="sell-footer">
+        <button id="btn-sell-all" class="btn-emerald">SELL ALL ORES (+$0)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Crafting Bench Modal -->
+  <div id="craft-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="craft-title">
+    <div class="modal-card craft-modal-card">
+      <div class="craft-header">
+        <div>
+          <div class="modal-badge">CRAFTING BENCH</div>
+          <h2 id="craft-title">Upgrade Your Pickaxe</h2>
+          <p class="modal-desc">Each pickaxe requires <strong>10 ores of its rarity</strong> plus cash from the Villager trader.</p>
+        </div>
+        <button id="btn-craft-close" class="close-btn" aria-label="Close crafting bench">✕</button>
+      </div>
+
+      <div id="craft-inv-strip" class="craft-inv-strip"></div>
+      <div id="craft-recipes" class="craft-recipes"></div>
     </div>
   </div>
 
@@ -148,7 +164,7 @@
     <div class="modal-card">
       <div class="modal-badge danger">DANGER ZONE</div>
       <h2>Reset All Progress?</h2>
-      <p class="modal-desc">This clears your cash, drills, processors, upgrades, and prestige stars from local storage.</p>
+      <p class="modal-desc">Clears your mined ores and resets you back to the starter Wooden Pickaxe.</p>
       <div class="modal-actions">
         <button id="btn-reset-cancel" class="btn-secondary">Keep Playing</button>
         <button id="btn-reset-confirm" class="btn-danger">Reset Everything</button>
